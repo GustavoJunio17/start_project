@@ -3,9 +3,10 @@
 import { Suspense, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { Zap, AlertCircle } from 'lucide-react'
+import { Zap, AlertCircle, Eye, EyeOff } from 'lucide-react'
 import { maskPhone, validatePassword } from '@/lib/utils/masks'
 import { PasswordStrength } from '@/components/ui/PasswordStrength'
+import LandingHeader from '@/components/landing/LandingHeader'
 
 export default function RegisterPage() {
   return (
@@ -23,6 +24,7 @@ function RegisterForm() {
   const [nome, setNome] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [telefone, setTelefone] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -71,8 +73,10 @@ function RegisterForm() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0A0E27] flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md">
+    <div className="min-h-screen bg-[#0A0E27] flex flex-col">
+      <LandingHeader />
+      <main className="flex-1 flex items-center justify-center px-4 pt-32 pb-12">
+        <div className="w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center gap-2.5 mb-5">
@@ -140,17 +144,28 @@ function RegisterForm() {
               <label htmlFor="password" className="block text-sm font-medium text-gray-300 mb-1.5">
                 Senha
               </label>
-              <input
-                id="password"
-                type="password"
-                placeholder="Mínimo 8 caracteres"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                minLength={8}
-                disabled={loading}
-                className="w-full bg-[#0A0E27] border border-[#1e2a5e] rounded-lg px-3 py-2.5 text-white text-sm placeholder:text-gray-500 focus:outline-none focus:border-[#00D4FF]/60 focus:ring-1 focus:ring-[#00D4FF]/15 transition-colors disabled:opacity-60"
-              />
+              <div className="relative">
+                <input
+                  id="password"
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="Mínimo 8 caracteres"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  minLength={8}
+                  disabled={loading}
+                  className="w-full bg-[#0A0E27] border border-[#1e2a5e] rounded-lg px-3 py-2.5 pr-11 text-white text-sm placeholder:text-gray-500 focus:outline-none focus:border-[#00D4FF]/60 focus:ring-1 focus:ring-[#00D4FF]/15 transition-colors disabled:opacity-60"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  disabled={loading}
+                  aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-[#00D4FF] transition-colors disabled:opacity-50"
+                >
+                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                </button>
+              </div>
               <PasswordStrength password={password} />
             </div>
 
@@ -188,7 +203,8 @@ function RegisterForm() {
             </Link>
           </p>
         </div>
-      </div>
+        </div>
+      </main>
     </div>
   )
 }
