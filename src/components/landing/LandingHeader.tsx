@@ -4,14 +4,30 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { Zap, ArrowRight, Menu, X } from 'lucide-react'
 
-const NAV_LINKS = [
-  { label: 'Vagas',    href: '/vagas' },
-  { label: 'Recursos', href: '/#features' },
-  { label: 'Planos',   href: '/#plans' },
+type Variant = 'candidato' | 'empresa'
+
+interface Props {
+  variant?: Variant
+}
+
+const NAV_CANDIDATO = [
+  { label: 'Vagas',     href: '/vagas' },
+  { label: 'Como funciona', href: '/#how' },
+  { label: 'Para empresas', href: '/empresas' },
 ]
 
-export default function LandingHeader() {
+const NAV_EMPRESA = [
+  { label: 'Vagas',    href: '/vagas' },
+  { label: 'Recursos', href: '/empresas#features' },
+  { label: 'Planos',   href: '/empresas#plans' },
+  { label: 'Para candidatos', href: '/' },
+]
+
+export default function LandingHeader({ variant = 'candidato' }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const isEmpresa = variant === 'empresa'
+  const navLinks = isEmpresa ? NAV_EMPRESA : NAV_CANDIDATO
+  const loginHref = isEmpresa ? '/empresas/login' : '/auth/login'
 
   return (
     <header className="lp-header fixed top-0 left-0 right-0 z-50 px-6 pt-4 animate-in fade-in slide-in-from-top-4 duration-500 ease-out">
@@ -29,29 +45,46 @@ export default function LandingHeader() {
           </Link>
 
           <nav className="hidden md:flex items-center gap-7">
-            {NAV_LINKS.map((l) => (
-              <a
-                key={l.href}
-                href={l.href}
-                className="text-sm text-gray-400 hover:text-white transition-colors duration-200 relative group"
-              >
-                {l.label}
-                <span className="absolute -bottom-0.5 left-0 w-0 h-px bg-[#00D4FF] group-hover:w-full transition-all duration-300" />
-              </a>
-            ))}
+            {navLinks.map((l) => {
+              const isHash = l.href.includes('#')
+              const className = 'text-sm text-gray-400 hover:text-white transition-colors duration-200 relative group'
+              const content = (
+                <>
+                  {l.label}
+                  <span className="absolute -bottom-0.5 left-0 w-0 h-px bg-[#00D4FF] group-hover:w-full transition-all duration-300" />
+                </>
+              )
+              return isHash ? (
+                <a key={l.href} href={l.href} className={className}>{content}</a>
+              ) : (
+                <Link key={l.href} href={l.href} className={className}>{content}</Link>
+              )
+            })}
           </nav>
 
           <div className="hidden md:flex items-center gap-2">
-            <Link href="/auth/login" className="text-sm text-gray-400 hover:text-white transition-colors px-3 py-1.5">
-              Entrar
-            </Link>
-            <Link
-              href="/auth/register"
-              className="lp-btn-primary flex items-center gap-1.5 px-4 py-2 text-sm bg-gradient-to-r from-[#00D4FF] to-[#0066FF] text-white rounded-lg font-semibold"
-            >
-              Começar
-              <ArrowRight size={13} />
-            </Link>
+            {isEmpresa ? (
+              <Link
+                href={loginHref}
+                className="lp-btn-primary flex items-center gap-1.5 px-4 py-2 text-sm bg-gradient-to-r from-[#00D4FF] to-[#0066FF] text-white rounded-lg font-semibold"
+              >
+                Entrar
+                <ArrowRight size={13} />
+              </Link>
+            ) : (
+              <>
+                <Link href={loginHref} className="text-sm text-gray-400 hover:text-white transition-colors px-3 py-1.5">
+                  Entrar
+                </Link>
+                <Link
+                  href="/auth/register"
+                  className="lp-btn-primary flex items-center gap-1.5 px-4 py-2 text-sm bg-gradient-to-r from-[#00D4FF] to-[#0066FF] text-white rounded-lg font-semibold"
+                >
+                  Cadastrar-se
+                  <ArrowRight size={13} />
+                </Link>
+              </>
+            )}
           </div>
 
           <button
@@ -66,28 +99,53 @@ export default function LandingHeader() {
         {menuOpen && (
           <div className="md:hidden mt-4 backdrop-blur-xl bg-white/[0.03] border border-white/[0.08] rounded-2xl px-6 py-4 animate-in fade-in slide-in-from-top-2 duration-300">
             <nav className="flex flex-col gap-4 mb-4">
-              {NAV_LINKS.map((l) => (
-                <a
-                  key={l.href}
-                  href={l.href}
-                  className="text-sm text-gray-400 hover:text-white transition-colors"
-                  onClick={() => setMenuOpen(false)}
-                >
-                  {l.label}
-                </a>
-              ))}
+              {navLinks.map((l) => {
+                const isHash = l.href.includes('#')
+                const className = 'text-sm text-gray-400 hover:text-white transition-colors'
+                return isHash ? (
+                  <a
+                    key={l.href}
+                    href={l.href}
+                    className={className}
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    {l.label}
+                  </a>
+                ) : (
+                  <Link
+                    key={l.href}
+                    href={l.href}
+                    className={className}
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    {l.label}
+                  </Link>
+                )
+              })}
             </nav>
             <div className="flex flex-col gap-2 border-t border-white/[0.08] pt-4">
-              <Link href="/auth/login" className="text-sm text-gray-400 hover:text-white transition-colors py-2">
-                Entrar
-              </Link>
-              <Link
-                href="/auth/register"
-                className="lp-btn-primary flex items-center justify-center gap-1.5 px-4 py-2 text-sm bg-gradient-to-r from-[#00D4FF] to-[#0066FF] text-white rounded-lg font-semibold w-full"
-              >
-                Começar
-                <ArrowRight size={13} />
-              </Link>
+              {isEmpresa ? (
+                <Link
+                  href={loginHref}
+                  className="lp-btn-primary flex items-center justify-center gap-1.5 px-4 py-2 text-sm bg-gradient-to-r from-[#00D4FF] to-[#0066FF] text-white rounded-lg font-semibold w-full"
+                >
+                  Entrar
+                  <ArrowRight size={13} />
+                </Link>
+              ) : (
+                <>
+                  <Link href={loginHref} className="text-sm text-gray-400 hover:text-white transition-colors py-2">
+                    Entrar
+                  </Link>
+                  <Link
+                    href="/auth/register"
+                    className="lp-btn-primary flex items-center justify-center gap-1.5 px-4 py-2 text-sm bg-gradient-to-r from-[#00D4FF] to-[#0066FF] text-white rounded-lg font-semibold w-full"
+                  >
+                    Cadastrar-se
+                    <ArrowRight size={13} />
+                  </Link>
+                </>
+              )}
             </div>
           </div>
         )}

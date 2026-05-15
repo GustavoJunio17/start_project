@@ -3,45 +3,41 @@
 import { useEffect, useRef } from 'react'
 import Link from 'next/link'
 import {
-  Zap, Brain, Building2, Sparkles, ArrowRight,
-  CheckCircle, Users, TrendingUp, Award, Shield,
-  MessageCircle, BarChart3, Target, Rocket,
+  Zap, Brain, Sparkles, ArrowRight, CheckCircle, Users,
+  TrendingUp, Award, Shield, Search, Target, Rocket,
+  Briefcase, GraduationCap, MessageSquare, Heart, Star, Compass,
 } from 'lucide-react'
 import LandingHeader from './LandingHeader'
 
-interface Props {
-  whatsapp: string
-}
-
-const FEATURES = [
+const BENEFITS = [
   {
-    icon: Brain, title: 'Avaliação DISC',
-    desc: 'Match comportamental automático entre candidatos e o perfil ideal de cada vaga.',
+    icon: Search, title: 'Vagas verificadas',
+    desc: 'Todas as oportunidades são de empresas reais e auditadas — chega de processos fantasma.',
     grad: 'from-[#00D4FF] to-[#0066FF]', glow: '#00D4FF',
   },
   {
-    icon: BarChart3, title: 'Relatórios em tempo real',
-    desc: 'Dashboards com métricas de funil, taxa de conversão e performance do processo seletivo.',
+    icon: Brain, title: 'Conheça seu perfil',
+    desc: 'Faça a avaliação DISC gratuitamente e descubra quais vagas combinam com você.',
     grad: 'from-[#7B2FFF] to-[#0066FF]', glow: '#7B2FFF',
   },
   {
-    icon: Sparkles, title: 'IA para triagem',
-    desc: 'Algoritmos de ranking que ordenam automaticamente os melhores perfis para cada vaga.',
+    icon: Target, title: 'Match inteligente',
+    desc: 'Nossa IA conecta você com vagas alinhadas ao seu perfil técnico e comportamental.',
     grad: 'from-[#F59E0B] to-[#EF4444]', glow: '#F59E0B',
   },
   {
-    icon: Building2, title: 'Multi-empresa',
-    desc: 'Ambientes completamente isolados por empresa com controle granular de acessos.',
+    icon: MessageSquare, title: 'Feedback de verdade',
+    desc: 'Receba retornos claros sobre suas candidaturas — sem cair em buracos negros.',
     grad: 'from-[#10B981] to-[#0066FF]', glow: '#10B981',
   },
   {
-    icon: Target, title: 'Banco de talentos',
-    desc: 'Repositório permanente de candidatos aprovados para contratações futuras mais ágeis.',
+    icon: GraduationCap, title: 'Treinamentos exclusivos',
+    desc: 'Acesse conteúdos, cursos e preparação para entrevistas direto no seu painel.',
     grad: 'from-[#00D4FF] to-[#7B2FFF]', glow: '#00D4FF',
   },
   {
-    icon: Shield, title: 'LGPD nativo',
-    desc: 'Conformidade total com a Lei Geral de Proteção de Dados desde a arquitetura do sistema.',
+    icon: Heart, title: '100% gratuito',
+    desc: 'Para candidatos é tudo grátis. Sempre. Quem paga são as empresas que contratam.',
     grad: 'from-[#10B981] to-[#7B2FFF]', glow: '#10B981',
   },
 ]
@@ -49,79 +45,46 @@ const FEATURES = [
 const STEPS = [
   {
     n: '01', icon: Rocket,
-    title: 'Publique sua vaga',
-    desc: 'Configure requisitos, competências, nível de senioridade e o perfil DISC ideal em minutos.',
+    title: 'Crie seu cadastro',
+    desc: 'Em menos de 2 minutos. Informe seus dados e suas experiências profissionais.',
   },
   {
-    n: '02', icon: Users,
-    title: 'Candidatos se inscrevem',
-    desc: 'Candidatos aplicam e completam a avaliação comportamental de forma totalmente automática.',
+    n: '02', icon: Brain,
+    title: 'Faça o teste DISC',
+    desc: 'Descubra seu perfil comportamental e veja quais vagas têm mais a ver com você.',
   },
   {
-    n: '03', icon: Brain,
-    title: 'IA filtra e ranqueia',
-    desc: 'O sistema ordena os melhores perfis por compatibilidade técnica e comportamental.',
+    n: '03', icon: Briefcase,
+    title: 'Candidate-se às vagas',
+    desc: 'Busque oportunidades por área, cidade ou nível e aplique com um clique.',
   },
   {
     n: '04', icon: Award,
-    title: 'Você entrevista os melhores',
-    desc: 'Foque somente nos candidatos ideais e tome decisões de contratação com dados concretos.',
+    title: 'Acompanhe e seja contratado',
+    desc: 'Receba feedbacks, agende entrevistas e acompanhe tudo pelo seu painel.',
   },
 ]
 
-const PLANS = [
+const TESTIMONIALS = [
   {
-    name: 'Essencial',
-    tag: null,
-    highlight: false,
-    desc: 'Para pequenas empresas começando no recrutamento estruturado.',
-    items: [
-      'Até 3 vagas simultâneas',
-      'Avaliação DISC básica',
-      '2 recrutadores',
-      'Painel de candidatos',
-      'Suporte por e-mail',
-    ],
-    msg: 'Olá! Tenho interesse no plano Essencial da Start Pro. Pode me contar mais?',
+    name: 'Mariana S.',
+    role: 'Analista de Marketing',
+    text: 'Em duas semanas recebi 3 entrevistas. O teste DISC me ajudou a entender em quais vagas eu realmente me encaixava.',
   },
   {
-    name: 'Profissional',
-    tag: 'Mais popular',
-    highlight: true,
-    desc: 'Para equipes de RH que buscam velocidade e precisão na contratação.',
-    items: [
-      'Vagas ilimitadas',
-      'DISC completo + match automático',
-      '10 recrutadores',
-      'Triagem e ranking por IA',
-      'Relatórios avançados',
-      'Banco de talentos',
-      'Suporte prioritário',
-    ],
-    msg: 'Olá! Tenho interesse no plano Profissional da Start Pro. Pode me contar mais?',
+    name: 'Rafael T.',
+    role: 'Desenvolvedor',
+    text: 'Diferente de outras plataformas, aqui eu recebo feedback de verdade. Saber por que não fui aprovado já vale muito.',
   },
   {
-    name: 'Enterprise',
-    tag: 'Personalizado',
-    highlight: false,
-    desc: 'Para empresas com escala, múltiplas filiais e integrações avançadas.',
-    items: [
-      'Tudo do Profissional',
-      'Multi-filial ilimitado',
-      'API e webhooks próprios',
-      'Customização de marca',
-      'SLA garantido',
-      'Gerente de conta dedicado',
-    ],
-    msg: 'Olá! Tenho interesse no plano Enterprise da Start Pro. Pode me contar mais?',
+    name: 'Juliana M.',
+    role: 'Coordenadora de RH',
+    text: 'Plataforma intuitiva, vagas reais e suporte rápido. Consegui meu emprego atual em pouco mais de um mês.',
   },
 ]
 
-export default function LandingPage({ whatsapp }: Props) {
+export default function LandingPageCandidato() {
   const root = useRef<HTMLDivElement>(null)
-
-  const wa = (msg: string) =>
-    `https://wa.me/${whatsapp}?text=${encodeURIComponent(msg)}`
 
   useEffect(() => {
     let mounted = true
@@ -180,7 +143,7 @@ export default function LandingPage({ whatsapp }: Props) {
         />
       </div>
 
-      <LandingHeader />
+      <LandingHeader variant="candidato" />
 
       <main className="relative z-10 flex-1">
 
@@ -189,19 +152,19 @@ export default function LandingPage({ whatsapp }: Props) {
 
           <div className="reveal-on-scroll opacity-0 translate-y-8 transition-all duration-500 ease-out hero-badge mb-7 inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[#00D4FF]/25 bg-[#00D4FF]/[0.06] text-[#00D4FF] text-sm font-medium">
             <Sparkles size={13} />
-            Plataforma de recrutamento com IA
+            Sua próxima oportunidade está aqui
           </div>
 
           <h1 className="reveal-on-scroll opacity-0 translate-y-8 transition-all duration-500 ease-out hero-title max-w-5xl text-5xl sm:text-6xl md:text-[74px] font-bold leading-[1.06] tracking-tight mb-6">
-            Encontre os{' '}
-            <span className="lp-shimmer">talentos ideais</span>
-            <br />para sua empresa
+            Encontre a vaga{' '}
+            <span className="lp-shimmer">ideal pra você</span>
+            <br />sem perder tempo
           </h1>
 
           <p className="reveal-on-scroll opacity-0 translate-y-8 transition-all duration-500 ease-out hero-sub max-w-xl text-lg text-gray-400 leading-relaxed mb-10">
-            Avaliação DISC, testes técnicos e ranking por IA.
+            Conecte-se com empresas que combinam com o seu perfil.
             <br className="hidden sm:block" />
-            Contrate com precisão, em menos tempo.
+            Avaliações inteligentes, feedbacks reais e 100% grátis.
           </p>
 
           <div className="reveal-on-scroll opacity-0 translate-y-8 transition-all duration-500 ease-out hero-ctas flex flex-col sm:flex-row gap-3 mb-20">
@@ -209,33 +172,31 @@ export default function LandingPage({ whatsapp }: Props) {
               href="/auth/register"
               className="lp-btn-primary group flex items-center justify-center gap-2 px-7 py-4 bg-gradient-to-r from-[#00D4FF] to-[#0066FF] text-white rounded-xl font-semibold text-[15px]"
             >
-              Candidatar-se
+              Cadastrar-se grátis
               <ArrowRight size={15} className="group-hover:translate-x-1 transition-transform" />
+            </Link>
+            <Link
+              href="/vagas"
+              className="lp-btn-ghost flex items-center justify-center gap-2 px-7 py-4 border border-white/10 bg-white/[0.025] text-white rounded-xl font-semibold text-[15px] backdrop-blur-sm"
+            >
+              <Search size={15} />
+              Explorar vagas
             </Link>
             <Link
               href="/auth/login"
               className="lp-btn-ghost flex items-center justify-center gap-2 px-7 py-4 border border-white/10 bg-white/[0.025] text-white rounded-xl font-semibold text-[15px] backdrop-blur-sm"
             >
-              Acessar Painel
+              Já tenho conta
             </Link>
-            <a
-              href={wa('Olá! Tenho interesse na Start Pro para minha empresa. Pode me ajudar?')}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="lp-btn-ghost flex items-center justify-center gap-2 px-7 py-4 border border-[#25D366]/30 bg-[#25D366]/[0.06] text-[#25D366] rounded-xl font-semibold text-[15px] backdrop-blur-sm hover:border-[#25D366]/50"
-            >
-              <MessageCircle size={15} />
-              Para empresas
-            </a>
           </div>
 
           {/* Stats */}
           <div className="reveal-on-scroll opacity-0 translate-y-8 transition-all duration-500 ease-out grid grid-cols-2 md:grid-cols-4 gap-3 w-full max-w-3xl">
             {[
-              { icon: Building2,   val: '500+',  lbl: 'Empresas ativas' },
-              { icon: Users,       val: '12k+',  lbl: 'Candidatos avaliados' },
-              { icon: Award,       val: '3.2k+', lbl: 'Contratações' },
-              { icon: TrendingUp,  val: '94%',   lbl: 'Taxa de match' },
+              { icon: Briefcase,   val: '1.2k+', lbl: 'Vagas abertas' },
+              { icon: Users,       val: '12k+',  lbl: 'Candidatos ativos' },
+              { icon: Award,       val: '3.2k+', lbl: 'Contratados via Start' },
+              { icon: TrendingUp,  val: '94%',   lbl: 'Match em até 30 dias' },
             ].map(({ icon: Icon, val, lbl }) => (
               <div
                 key={lbl}
@@ -251,21 +212,21 @@ export default function LandingPage({ whatsapp }: Props) {
           </div>
         </section>
 
-        {/* ── Features ── */}
-        <section id="features" className="features-section py-28 px-6">
+        {/* ── Benefits ── */}
+        <section id="benefits" className="features-section py-28 px-6">
           <div className="max-w-6xl mx-auto">
             <div className="reveal-on-scroll opacity-0 translate-y-8 transition-all duration-500 ease-out sec-hd text-center mb-16">
-              <p className="text-xs font-semibold tracking-[0.2em] uppercase text-[#00D4FF] mb-3">Recursos</p>
+              <p className="text-xs font-semibold tracking-[0.2em] uppercase text-[#00D4FF] mb-3">Por que a Start Pro</p>
               <h2 className="text-3xl sm:text-4xl font-bold mb-4">
-                Tudo que você precisa para contratar melhor
+                Feita pra quem quer crescer na carreira
               </h2>
               <p className="text-gray-400 max-w-lg mx-auto">
-                Uma plataforma completa que cobre todo o ciclo de recrutamento, da publicação ao onboarding.
+                Mais que um banco de vagas — uma plataforma que conhece você e te apresenta às empresas certas.
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {FEATURES.map((f, idx) => {
+              {BENEFITS.map((f) => {
                 const Icon = f.icon
                 return (
                   <div
@@ -296,22 +257,22 @@ export default function LandingPage({ whatsapp }: Props) {
         </section>
 
         {/* ── Como funciona ── */}
-        <section className="steps-section py-28 px-6">
+        <section id="how" className="steps-section py-28 px-6">
           <div className="max-w-5xl mx-auto">
             <div className="reveal-on-scroll opacity-0 translate-y-8 transition-all duration-500 ease-out text-center mb-16">
               <p className="text-xs font-semibold tracking-[0.2em] uppercase text-[#00D4FF] mb-3">
                 Como funciona
               </p>
               <h2 className="text-3xl sm:text-4xl font-bold mb-4">
-                Da publicação à contratação em 4 etapas
+                Do cadastro à contratação em 4 passos
               </h2>
               <p className="text-gray-400 max-w-md mx-auto">
-                Processo simples, resultado preciso. Sem planilhas, sem subjetividade.
+                Processo simples, transparente e sem burocracia. Tudo no seu tempo.
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              {STEPS.map((s, idx) => {
+              {STEPS.map((s) => {
                 const Icon = s.icon
                 return (
                   <div
@@ -335,84 +296,108 @@ export default function LandingPage({ whatsapp }: Props) {
           </div>
         </section>
 
-        {/* ── Planos ── */}
-        <section id="plans" className="plans-section py-28 px-6">
+        {/* ── DISC highlight ── */}
+        <section className="py-28 px-6">
+          <div className="max-w-5xl mx-auto">
+            <div className="reveal-on-scroll opacity-0 translate-y-8 transition-all duration-500 ease-out relative grid grid-cols-1 md:grid-cols-2 gap-10 items-center p-10 md:p-14 rounded-3xl border border-[#7B2FFF]/15 bg-gradient-to-br from-[#7B2FFF]/[0.06] via-[#0066FF]/[0.03] to-transparent overflow-hidden">
+              <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-[#7B2FFF]/45 to-transparent" />
+
+              <div>
+                <p className="text-xs font-semibold tracking-[0.2em] uppercase text-[#7B2FFF] mb-3">Diferencial</p>
+                <h2 className="text-3xl sm:text-4xl font-bold mb-4 leading-tight">
+                  Descubra seu perfil <span className="lp-shimmer">comportamental</span>
+                </h2>
+                <p className="text-gray-400 leading-relaxed mb-6">
+                  Em 5 minutos você responde a avaliação DISC e recebe um relatório detalhado do seu
+                  perfil — pontos fortes, áreas de desenvolvimento e quais ambientes de trabalho
+                  mais combinam com você.
+                </p>
+                <ul className="space-y-2.5 mb-7">
+                  {[
+                    'Relatório completo e personalizado',
+                    'Recomendação automática de vagas compatíveis',
+                    'Resultado disponível imediatamente',
+                  ].map((t) => (
+                    <li key={t} className="flex items-start gap-2.5 text-sm text-gray-300">
+                      <CheckCircle size={14} className="text-[#10B981] shrink-0 mt-0.5" />
+                      {t}
+                    </li>
+                  ))}
+                </ul>
+                <Link
+                  href="/auth/register"
+                  className="lp-btn-primary inline-flex items-center gap-2 px-6 py-3.5 bg-gradient-to-r from-[#7B2FFF] to-[#0066FF] text-white rounded-xl font-semibold text-sm"
+                >
+                  <Brain size={15} />
+                  Fazer teste grátis
+                  <ArrowRight size={14} />
+                </Link>
+              </div>
+
+              <div className="relative">
+                <div className="grid grid-cols-2 gap-3">
+                  {[
+                    { letter: 'D', name: 'Dominância', color: '#EF4444' },
+                    { letter: 'I', name: 'Influência', color: '#F59E0B' },
+                    { letter: 'S', name: 'Estabilidade', color: '#10B981' },
+                    { letter: 'C', name: 'Conformidade', color: '#00D4FF' },
+                  ].map((d) => (
+                    <div
+                      key={d.letter}
+                      className="aspect-square flex flex-col items-center justify-center rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-sm"
+                      style={{ boxShadow: `inset 0 0 40px -10px ${d.color}25` }}
+                    >
+                      <span className="text-5xl font-bold mb-1" style={{ color: d.color }}>{d.letter}</span>
+                      <span className="text-xs text-gray-400">{d.name}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ── Depoimentos ── */}
+        <section className="py-28 px-6">
           <div className="max-w-6xl mx-auto">
-            <div className="reveal-on-scroll opacity-0 translate-y-8 transition-all duration-500 ease-out plan-hd text-center mb-16">
-              <p className="text-xs font-semibold tracking-[0.2em] uppercase text-[#00D4FF] mb-3">Planos</p>
+            <div className="reveal-on-scroll opacity-0 translate-y-8 transition-all duration-500 ease-out text-center mb-16">
+              <p className="text-xs font-semibold tracking-[0.2em] uppercase text-[#00D4FF] mb-3">Depoimentos</p>
               <h2 className="text-3xl sm:text-4xl font-bold mb-4">
-                Invista no melhor recrutamento
+                Histórias de quem encontrou seu lugar
               </h2>
               <p className="text-gray-400 max-w-md mx-auto">
-                Fale com nosso time e descubra o plano ideal para o porte e as necessidades da sua empresa.
+                Mais de 3 mil profissionais contratados por meio da Start Pro.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-start">
-              {PLANS.map((p, idx) => (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {TESTIMONIALS.map((t) => (
                 <div
-                  key={p.name}
-                  className={`reveal-on-scroll opacity-0 translate-y-8 transition-all duration-500 ease-out plan-card relative flex flex-col rounded-2xl border overflow-hidden hover:-translate-y-1 ${
-                    p.highlight
-                      ? 'border-[#00D4FF]/40 bg-gradient-to-b from-[#00D4FF]/[0.08] to-[#0066FF]/[0.04] shadow-2xl shadow-[#00D4FF]/10'
-                      : 'border-white/[0.07] bg-white/[0.025]'
-                  }`}
+                  key={t.name}
+                  className="reveal-on-scroll opacity-0 translate-y-8 transition-all duration-500 ease-out p-7 rounded-2xl border border-white/[0.07] bg-white/[0.025] hover:bg-white/[0.04] flex flex-col"
                 >
-                  {p.highlight && (
-                    <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#00D4FF] to-transparent" />
-                  )}
-
-                  <div className="p-7 flex flex-col flex-1">
-                    {p.tag && (
-                      <div
-                        className={`self-start mb-4 px-3 py-1 rounded-full text-[11px] font-semibold ${
-                          p.highlight
-                            ? 'bg-[#00D4FF]/20 text-[#00D4FF]'
-                            : 'bg-white/10 text-gray-400'
-                        }`}
-                      >
-                        {p.tag}
-                      </div>
-                    )}
-
-                    <h3 className="text-xl font-bold mb-2">{p.name}</h3>
-                    <p className="text-sm text-gray-400 mb-6 leading-relaxed">{p.desc}</p>
-
-                    <ul className="space-y-3 mb-8 flex-1">
-                      {p.items.map((item) => (
-                        <li key={item} className="flex items-start gap-2.5 text-sm text-gray-300">
-                          <CheckCircle size={14} className="text-[#10B981] shrink-0 mt-0.5" />
-                          {item}
-                        </li>
-                      ))}
-                    </ul>
-
-                    <a
-                      href={wa(p.msg)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`flex items-center justify-center gap-2 w-full py-3.5 rounded-xl font-semibold text-sm transition-all duration-200 hover:-translate-y-0.5 ${
-                        p.highlight
-                          ? 'bg-gradient-to-r from-[#00D4FF] to-[#0066FF] text-white hover:shadow-lg hover:shadow-[#00D4FF]/30'
-                          : 'border border-white/10 bg-white/[0.04] text-white hover:bg-white/[0.08] hover:border-white/20'
-                      }`}
-                    >
-                      <MessageCircle size={14} />
-                      Falar com especialista
-                    </a>
+                  <div className="flex gap-1 mb-4">
+                    {[...Array(5)].map((_, i) => (
+                      <Star key={i} size={14} className="text-[#F59E0B] fill-[#F59E0B]" />
+                    ))}
+                  </div>
+                  <p className="text-sm text-gray-300 leading-relaxed flex-1 mb-5">"{t.text}"</p>
+                  <div className="flex items-center gap-3 pt-4 border-t border-white/[0.05]">
+                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#00D4FF] to-[#7B2FFF] flex items-center justify-center text-sm font-bold">
+                      {t.name.charAt(0)}
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold">{t.name}</p>
+                      <p className="text-xs text-gray-500">{t.role}</p>
+                    </div>
                   </div>
                 </div>
               ))}
             </div>
-
-            <p className="text-center text-sm text-gray-600 mt-6">
-              * Todos os planos incluem avaliação DISC, painel de candidatos e relatórios básicos.
-              Preços sob consulta conforme porte da empresa.
-            </p>
           </div>
         </section>
 
-        {/* ── CTA Empresa ── */}
+        {/* ── CTA Final ── */}
         <section className="contact-section py-28 px-6">
           <div className="reveal-on-scroll opacity-0 translate-y-8 transition-all duration-500 ease-out max-w-3xl mx-auto text-center">
             <div className="contact-inner relative flex flex-col items-center p-10 md:p-14 rounded-3xl border border-[#00D4FF]/15 bg-gradient-to-b from-[#00D4FF]/[0.06] to-transparent overflow-hidden">
@@ -423,30 +408,36 @@ export default function LandingPage({ whatsapp }: Props) {
                 className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#00D4FF] to-[#0066FF] flex items-center justify-center mb-6"
                 style={{ boxShadow: '0 20px 50px -10px rgba(0,212,255,0.35)' }}
               >
-                <Building2 size={24} className="text-white" />
+                <Compass size={24} className="text-white" />
               </div>
 
               <h2 className="text-3xl sm:text-4xl font-bold mb-4">
-                Sua empresa pronta para contratar melhor?
+                Pronto pra dar o próximo passo?
               </h2>
               <p className="text-gray-400 text-lg leading-relaxed mb-8 max-w-xl">
-                Fale diretamente com nosso time e descubra como a Start Pro pode transformar
-                o recrutamento da sua organização — sem compromisso.
+                Crie seu cadastro gratuito agora e tenha acesso a centenas de vagas,
+                avaliação DISC completa e feedbacks reais das empresas.
               </p>
 
-              <a
-                href={wa('Olá! Sou de uma empresa e tenho interesse na Start Pro. Pode me contar mais sobre a plataforma?')}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="lp-btn-primary inline-flex items-center gap-3 px-8 py-4 bg-gradient-to-r from-[#00D4FF] to-[#0066FF] text-white rounded-xl font-semibold text-[15px]"
-              >
-                <MessageCircle size={18} />
-                Falar com nossa equipe no WhatsApp
-                <ArrowRight size={15} />
-              </a>
+              <div className="flex flex-col sm:flex-row gap-3">
+                <Link
+                  href="/auth/register"
+                  className="lp-btn-primary inline-flex items-center gap-3 px-8 py-4 bg-gradient-to-r from-[#00D4FF] to-[#0066FF] text-white rounded-xl font-semibold text-[15px]"
+                >
+                  Cadastrar-se grátis
+                  <ArrowRight size={15} />
+                </Link>
+                <Link
+                  href="/vagas"
+                  className="lp-btn-ghost inline-flex items-center justify-center gap-2 px-7 py-4 border border-white/10 bg-white/[0.025] text-white rounded-xl font-semibold text-[15px]"
+                >
+                  <Search size={15} />
+                  Ver vagas primeiro
+                </Link>
+              </div>
 
               <div className="mt-7 flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
-                {['Resposta em até 2h', 'Demo personalizada', 'Sem compromisso'].map((t) => (
+                {['Cadastro em 2 minutos', '100% gratuito', 'Vagas verificadas'].map((t) => (
                   <div key={t} className="flex items-center gap-1.5 text-sm text-gray-500">
                     <CheckCircle size={12} className="text-[#10B981]" />
                     {t}
@@ -474,6 +465,7 @@ export default function LandingPage({ whatsapp }: Props) {
           <div className="flex items-center gap-6">
             {[
               { label: 'Vagas',     href: '/vagas' },
+              { label: 'Empresas',  href: '/empresas' },
               { label: 'Entrar',    href: '/auth/login' },
               { label: 'Cadastrar', href: '/auth/register' },
             ].map((l) => (

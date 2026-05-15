@@ -1,6 +1,5 @@
-import LandingPage from '@/components/landing/LandingPage'
+import LandingPageCandidato from '@/components/landing/LandingPageCandidato'
 
 export default function Home() {
-  const whatsapp = process.env.WHATSAPP_NUMBER ?? '5511999999999'
-  return <LandingPage whatsapp={whatsapp} />
+  return <LandingPageCandidato />
 }

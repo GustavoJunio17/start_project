@@ -5,6 +5,7 @@ const AUTH_COOKIE = 'auth_token'
 
 const PUBLIC_PATHS = [
   '/',
+  '/empresas',
   '/auth/login',
   '/auth/register',
   '/auth/login-test',
@@ -37,7 +38,7 @@ function isPublic(pathname: string): boolean {
 
 function getAllowedRoles(pathname: string): string[] | null {
   for (const [prefix, roles] of ROUTE_ROLES) {
-    if (pathname.startsWith(prefix)) return roles
+    if (pathname === prefix || pathname.startsWith(prefix + '/')) return roles
   }
   return null
 }
