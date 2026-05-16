@@ -75,6 +75,7 @@ export interface User {
   created_at: string
   updated_at: string
   ultimo_login: string | null
+  perfil_completo: boolean
 }
 
 export interface Empresa {

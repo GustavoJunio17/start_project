@@ -28,6 +28,7 @@ import {
   ChevronLeft,
   Menu,
   Layers,
+  AlertCircle,
 } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -164,8 +165,27 @@ export function Sidebar() {
           </div>
         )}
 
+        {/* Perfil incompleto — aviso para candidatos */}
+        {user.role === 'candidato' && !user.perfil_completo && !collapsed && (
+          <Link
+            href="/candidato/onboarding"
+            className="mx-3 mb-2 mt-1 flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-amber-400 hover:bg-amber-500/15 transition-colors"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <div className="min-w-0">
+              <p className="text-xs font-semibold leading-tight">Complete seu perfil</p>
+              <p className="text-[10px] text-amber-400/70 mt-0.5 leading-tight">Clique para terminar o cadastro</p>
+            </div>
+          </Link>
+        )}
+        {user.role === 'candidato' && !user.perfil_completo && collapsed && (
+          <Link href="/candidato/onboarding" title="Complete seu perfil" className="mx-2 mb-2 flex justify-center p-2 rounded-lg bg-amber-500/10 text-amber-400 hover:bg-amber-500/15 transition-colors">
+            <AlertCircle className="w-5 h-5" />
+          </Link>
+        )}
+
         {/* Navigation */}
-        <nav className="flex-1 overflow-y-auto py-4">
+        <nav className="flex-1 overflow-y-auto py-2">
           <ul className="space-y-1 px-2">
             {items.map((item) => {
               const isActive = isItemActive(item.href)

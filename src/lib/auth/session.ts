@@ -23,7 +23,7 @@ export async function getServerUser() {
     }
 
     const { rows } = await pool.query(
-      'SELECT id, email, nome_completo, role, empresa_id, empresa_nome, permissoes, avatar_url, telefone, tema_preferido, ativo, created_at, updated_at, ultimo_login FROM users WHERE id = $1 AND ativo = true',
+      'SELECT id, email, nome_completo, role, empresa_id, empresa_nome, permissoes, avatar_url, telefone, tema_preferido, ativo, perfil_completo, created_at, updated_at, ultimo_login FROM users WHERE id = $1 AND ativo = true',
       [payload.userId],
     )
 

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { Zap, ArrowRight, Menu, X } from 'lucide-react'
+import { usePathname } from 'next/navigation'
 
 type Variant = 'candidato' | 'empresa'
 
@@ -17,7 +18,6 @@ const NAV_CANDIDATO = [
 ]
 
 const NAV_EMPRESA = [
-  { label: 'Vagas',    href: '/vagas' },
   { label: 'Recursos', href: '/empresas#features' },
   { label: 'Planos',   href: '/empresas#plans' },
   { label: 'Para candidatos', href: '/' },
@@ -25,16 +25,18 @@ const NAV_EMPRESA = [
 
 export default function LandingHeader({ variant = 'candidato' }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
-  const isEmpresa = variant === 'empresa'
+  const pathname = usePathname()
+  const isEmpresa = variant === 'empresa' || pathname.startsWith('/empresas')
   const navLinks = isEmpresa ? NAV_EMPRESA : NAV_CANDIDATO
   const loginHref = isEmpresa ? '/empresas/login' : '/auth/login'
+  const logoHref = pathname.startsWith('/empresas') ? '/empresas' : '/'
 
   return (
     <header className="lp-header fixed top-0 left-0 right-0 z-50 px-6 pt-4 animate-in fade-in slide-in-from-top-4 duration-500 ease-out">
       <div className="max-w-6xl mx-auto">
         <div className="flex items-center justify-between gap-4 backdrop-blur-xl bg-white/[0.03] border border-white/[0.08] rounded-2xl px-6 py-3.5">
 
-          <Link href="/" className="flex items-center gap-2.5">
+          <Link href={logoHref} className="flex items-center gap-2.5 hover:opacity-80 transition-opacity">
             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#00D4FF] to-[#0066FF] flex items-center justify-center shadow-md shadow-[#00D4FF]/25">
               <Zap size={15} className="text-white" />
             </div>
