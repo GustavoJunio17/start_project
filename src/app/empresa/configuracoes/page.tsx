@@ -4,10 +4,12 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '@/hooks/useAuth'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { User } from '@/types/database'
-import { Settings, UserPlus, Shield, Copy, Check, Plus, Edit2, Trash2 } from 'lucide-react'
+import { Settings, UserPlus, Shield, Plus, Edit2, Trash2, Copy, Check } from 'lucide-react'
+import { toast } from 'sonner'
 import { FormGestorRH } from '@/components/empresa/FormGestorRH'
+import { useCargosEDepartamentos } from '@/hooks/useCargosEDepartamentos'
+import { Checkbox } from '@/components/ui/checkbox'
 
 export default function ConfiguracoesPage() {
   const { user } = useAuth()
@@ -17,12 +19,15 @@ export default function ConfiguracoesPage() {
   const [saving, setSaving] = useState(false)
   const [inviteEmail, setInviteEmail] = useState('')
   const [inviteRole, setInviteRole] = useState('gestor_rh')
+  const [inviteDepts, setInviteDepts] = useState<string[]>([])
   const [inviteLink, setInviteLink] = useState('')
   const [copied, setCopied] = useState(false)
   const [isFormGestorOpen, setIsFormGestorOpen] = useState(false)
   const [selectedGestor, setSelectedGestor] = useState<User | null>(null)
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
+
+  const { departamentos } = useCargosEDepartamentos(user?.empresa_id || '')
 
   useEffect(() => {
     if (!user?.empresa_id) return
@@ -38,17 +43,39 @@ export default function ConfiguracoesPage() {
   const handleInvite = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!user?.empresa_id) return
-    setSaving(true); setInviteLink('')
+    setSaving(true)
+    setInviteLink('')
     try {
-      const res = await fetch('/api/convites', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: inviteEmail, role: inviteRole }) })
+      const res = await fetch('/api/convites', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: inviteEmail, role: inviteRole, departamentos: inviteDepts }) })
       const data = await res.json()
-      if (res.ok && data.inviteUrl) { setInviteLink(data.inviteUrl); setInviteEmail('') }
-    } finally { setSaving(false) }
+      if (res.ok) {
+        if (data.emailEnviado) {
+          toast.success(`Convite enviado para ${inviteEmail}`)
+          setInviteEmail('')
+          setInviteRole('gestor_rh')
+          setInviteDepts([])
+          setDialogOpen(false)
+        } else {
+          // Email falhou — mostra o link para o admin copiar manualmente
+          toast.warning('E-mail não pôde ser enviado. Compartilhe o link abaixo.')
+          setInviteLink(data.inviteUrl || '')
+          setInviteEmail('')
+          setInviteDepts([])
+        }
+      } else {
+        toast.error(data.error || 'Erro ao criar convite')
+      }
+    } catch {
+      toast.error('Erro ao criar convite')
+    } finally {
+      setSaving(false)
+    }
   }
 
   const handleCopy = async () => {
     await navigator.clipboard.writeText(inviteLink)
-    setCopied(true); setTimeout(() => setCopied(false), 2000)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
   }
 
   const handleGestorSaved = async () => {
@@ -88,7 +115,7 @@ export default function ConfiguracoesPage() {
               className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-[#00D4FF] to-[#0066FF] text-white rounded-lg text-xs font-semibold hover:opacity-90 transition-all">
               <Plus className="w-3.5 h-3.5" /> Novo Gestor RH
             </button>
-            <Dialog open={dialogOpen} onOpenChange={open => { setDialogOpen(open); if (!open) setInviteLink('') }}>
+            <Dialog open={dialogOpen} onOpenChange={open => { setDialogOpen(open); if (!open) { setInviteLink(''); setCopied(false); setInviteDepts([]) } }}>
               <DialogTrigger render={<button className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-[#00D4FF] to-[#0066FF] text-white rounded-lg text-xs font-semibold hover:opacity-90 transition-all" />}>
                 <UserPlus className="w-3.5 h-3.5" /> Convidar
               </DialogTrigger>
@@ -101,23 +128,62 @@ export default function ConfiguracoesPage() {
                   </div>
                   <div className="space-y-1.5">
                     <label className="text-sm font-medium text-gray-300">Função</label>
-                    <Select value={inviteRole} onValueChange={v => v && setInviteRole(v)}>
-                      <SelectTrigger className="bg-[#111633] border-[#1e2a5e]"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="gestor_rh">Gestor de RH</SelectItem>
-                        <SelectItem value="colaborador">Colaborador</SelectItem>
-                        <SelectItem value="admin">Administrador</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <div className="relative">
+                      <select
+                        value={inviteRole}
+                        onChange={e => setInviteRole(e.target.value)}
+                        className={`${inputClass} appearance-none cursor-pointer`}
+                      >
+                        <option value="gestor_rh">Gestor de RH</option>
+                        <option value="colaborador">Colaborador</option>
+                        <option value="admin">Administrador</option>
+                      </select>
+                      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-gray-400">
+                        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" /></svg>
+                      </div>
+                    </div>
                   </div>
+                  {inviteRole === 'gestor_rh' && (
+                    <div className="space-y-1.5">
+                      <label className="text-sm font-medium text-gray-300">
+                        Setores que pode gerenciar <span className="text-red-400">*</span>
+                      </label>
+                      {departamentos.length === 0 ? (
+                        <p className="text-xs text-gray-500 py-2">Nenhum setor cadastrado na empresa.</p>
+                      ) : (
+                        <div className="max-h-40 overflow-y-auto space-y-3 pr-1">
+                          {departamentos.map(dept => (
+                            <div key={dept.id} className="flex items-start space-x-3">
+                              <Checkbox
+                                id={`invite-dept-${dept.id}`}
+                                checked={inviteDepts.includes(dept.id)}
+                                onCheckedChange={checked => {
+                                  setInviteDepts(prev =>
+                                    checked ? [...prev, dept.id] : prev.filter(id => id !== dept.id)
+                                  )
+                                }}
+                                className="mt-1"
+                              />
+                              <label htmlFor={`invite-dept-${dept.id}`} className="flex-1 text-sm cursor-pointer">
+                                <div className="font-medium text-foreground">{dept.nome}</div>
+                                {dept.descricao && <div className="text-xs text-muted-foreground">{dept.descricao}</div>}
+                              </label>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   <button type="submit" disabled={saving}
                     className="w-full py-2.5 bg-gradient-to-r from-[#00D4FF] to-[#0066FF] text-white rounded-lg font-semibold text-sm hover:opacity-90 transition-all disabled:opacity-60">
-                    {saving ? 'Gerando link...' : 'Gerar Link de Convite'}
+                    {saving ? 'Enviando...' : 'Enviar Convite por E-mail'}
                   </button>
                 </form>
+
                 {inviteLink && (
                   <div className="mt-4 space-y-2">
-                    <label className="text-xs text-gray-500">Link de convite (válido por 7 dias):</label>
+                    <p className="text-xs text-amber-400">E-mail não enviado. Compartilhe o link abaixo manualmente:</p>
                     <div className="flex items-center gap-2">
                       <input value={inviteLink} readOnly className={`${inputClass} text-xs font-mono`} />
                       <button type="button" onClick={handleCopy}
@@ -125,6 +191,7 @@ export default function ConfiguracoesPage() {
                         {copied ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4" />}
                       </button>
                     </div>
+                    <p className="text-xs text-gray-500">Válido por 7 dias.</p>
                   </div>
                 )}
               </DialogContent>

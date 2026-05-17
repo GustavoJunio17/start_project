@@ -74,7 +74,9 @@ export default function CandidatoPerfilPage() {
 
   // Senha
   const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
   const [savingPassword, setSavingPassword] = useState(false)
 
   // Status por seção
@@ -243,6 +245,7 @@ export default function CandidatoPerfilPage() {
     e.preventDefault()
     const { valid } = validatePassword(newPassword)
     if (!valid) { setMsg('senha', 'Senha deve ter mín. 8 caracteres, 1 maiúscula, 1 minúscula e 1 número', false); return }
+    if (newPassword !== confirmPassword) { setMsg('senha', 'As senhas não conferem', false); return }
     setSavingPassword(true)
     try {
       const res = await fetch('/api/auth/change-password', {
@@ -251,6 +254,7 @@ export default function CandidatoPerfilPage() {
       })
       if (!res.ok) throw new Error()
       setNewPassword('')
+      setConfirmPassword('')
       setMsg('senha', 'Senha alterada com sucesso!', true)
     } catch {
       setMsg('senha', 'Erro ao alterar senha', false)
@@ -597,6 +601,28 @@ export default function CandidatoPerfilPage() {
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
+          </div>
+          <div className="space-y-2">
+            <label className={labelClass}>Confirmar nova senha</label>
+            <div className="relative">
+              <input
+                type={showConfirmPassword ? 'text' : 'password'}
+                placeholder="Repita a senha"
+                value={confirmPassword}
+                onChange={e => setConfirmPassword(e.target.value)}
+                required
+                className={`${inputClass} pr-11`}
+              />
+              <button type="button" onClick={() => setShowConfirmPassword(v => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-[#00D4FF] transition-colors">
+                {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+            {confirmPassword && newPassword !== confirmPassword && (
+              <p className="text-xs text-red-400">As senhas não conferem</p>
+            )}
+            {confirmPassword && newPassword === confirmPassword && (
+              <p className="text-xs text-green-400">✓ Senhas conferem</p>
+            )}
           </div>
           <div className="flex items-center gap-4">
             <button type="submit" disabled={savingPassword} className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-[#00D4FF] to-[#0066FF] text-white rounded-xl text-sm font-semibold hover:opacity-90 transition-all disabled:opacity-50">

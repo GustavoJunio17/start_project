@@ -34,16 +34,18 @@ export async function POST(request: NextRequest) {
 
   let role = 'candidato'
   let empresa_id: string | null = null
+  let conviteDepartamentos: string[] = []
 
   // Check invite token
   if (conviteToken) {
     const { rows: convites } = await pool.query(
-      'SELECT role, empresa_id, email FROM convites WHERE token = $1 AND usado = false AND expira_em > now()',
+      'SELECT role, empresa_id, email, departamentos FROM convites WHERE token = $1 AND usado = false AND expira_em > now()',
       [conviteToken],
     )
     if (convites.length > 0) {
       role = convites[0].role
       empresa_id = convites[0].empresa_id
+      conviteDepartamentos = convites[0].departamentos || []
     }
   }
 
@@ -61,6 +63,18 @@ export async function POST(request: NextRequest) {
   // Mark invite as used
   if (conviteToken) {
     await pool.query('UPDATE convites SET usado = true WHERE token = $1', [conviteToken])
+  }
+
+  // Associar departamentos se for gestor_rh com departamentos pré-definidos no convite
+  if (user.role === 'gestor_rh' && empresa_id && conviteDepartamentos.length > 0) {
+    for (const deptId of conviteDepartamentos) {
+      await pool.query(
+        `INSERT INTO gestor_rh_setores (user_id, empresa_id, cargos_departamento_id)
+         VALUES ($1, $2, $3)
+         ON CONFLICT DO NOTHING`,
+        [user.id, empresa_id, deptId],
+      )
+    }
   }
 
   const token = signToken({ userId: user.id, email: user.email, role: user.role })

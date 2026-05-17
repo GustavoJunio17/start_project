@@ -13,7 +13,7 @@ import {
 import { maskPhone, maskCNPJ } from '@/lib/utils/masks'
 import { PasswordStrength } from '@/components/ui/PasswordStrength'
 import { useRouter } from 'next/navigation'
-import { CheckCircle, UserCheck, UserPlus, Loader2 } from 'lucide-react'
+import { CheckCircle, UserCheck, UserPlus, Loader2, Eye, EyeOff } from 'lucide-react'
 
 interface UsuarioEncontrado {
   id: string
@@ -28,6 +28,9 @@ export function FormCadastroEmpresa() {
   const [loading, setLoading] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [sucesso, setSucesso] = useState<string | null>(null)
+  const [showSenha, setShowSenha] = useState(false)
+  const [showConfirmSenha, setShowConfirmSenha] = useState(false)
+  const [confirmSenha, setConfirmSenha] = useState('')
 
   const [formData, setFormData] = useState({
     nome: '',
@@ -142,6 +145,8 @@ export function FormCadastroEmpresa() {
         const validacao = validarSenha(formData.senha_admin)
         if (!validacao.valida) {
           novosErros.senha_admin = validacao.erros[0]
+        } else if (formData.senha_admin !== confirmSenha) {
+          novosErros.senha_admin = 'As senhas não conferem'
         }
       }
     }
@@ -369,23 +374,64 @@ export function FormCadastroEmpresa() {
 
           {/* Senha — só exibe se o usuário não existe */}
           {!usuarioEncontrado && (
-            <div>
-              <label className="block text-sm font-medium text-white mb-1">
-                Senha {emailVerificado ? '*' : '(necessária se a conta não existir)'}
-              </label>
-              <input
-                type="password"
-                name="senha_admin"
-                value={formData.senha_admin}
-                onChange={handleChange}
-                placeholder="Mínimo 8 caracteres"
-                className={inputCls('senha_admin')}
-              />
-              {errosValidacao.senha_admin && (
-                <p className="text-destructive text-sm mt-1">{errosValidacao.senha_admin}</p>
-              )}
-              <PasswordStrength password={formData.senha_admin} />
-            </div>
+            <>
+              <div>
+                <label className="block text-sm font-medium text-white mb-1">
+                  Senha {emailVerificado ? '*' : '(necessária se a conta não existir)'}
+                </label>
+                <div className="relative">
+                  <input
+                    type={showSenha ? 'text' : 'password'}
+                    name="senha_admin"
+                    value={formData.senha_admin}
+                    onChange={handleChange}
+                    placeholder="Mínimo 8 caracteres"
+                    className={`${inputCls('senha_admin')} pr-10`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowSenha(v => !v)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white transition-colors"
+                    tabIndex={-1}
+                  >
+                    {showSenha ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                {errosValidacao.senha_admin && (
+                  <p className="text-destructive text-sm mt-1">{errosValidacao.senha_admin}</p>
+                )}
+                <PasswordStrength password={formData.senha_admin} />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-white mb-1">
+                  Confirmar Senha {emailVerificado ? '*' : '(necessária se a conta não existir)'}
+                </label>
+                <div className="relative">
+                  <input
+                    type={showConfirmSenha ? 'text' : 'password'}
+                    value={confirmSenha}
+                    onChange={e => setConfirmSenha(e.target.value)}
+                    placeholder="Repita a senha"
+                    className="w-full bg-[#1e2a5e]/30 border border-[#1e2a5e] rounded-lg px-4 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#00D4FF] focus:ring-1 focus:ring-[#00D4FF]/50 transition-all pr-10"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmSenha(v => !v)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white transition-colors"
+                    tabIndex={-1}
+                  >
+                    {showConfirmSenha ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                {confirmSenha && formData.senha_admin !== confirmSenha && (
+                  <p className="text-red-400 text-sm mt-1">As senhas não conferem</p>
+                )}
+                {confirmSenha && formData.senha_admin === confirmSenha && (
+                  <p className="text-green-400 text-sm mt-1">✓ Senhas conferem</p>
+                )}
+              </div>
+            </>
           )}
 
           {/* Email de Contato */}

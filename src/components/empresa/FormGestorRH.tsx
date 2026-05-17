@@ -5,9 +5,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Checkbox } from '@/components/ui/checkbox'
 import { useCargosEDepartamentos } from '@/hooks/useCargosEDepartamentos'
-import { AlertCircle } from 'lucide-react'
+import { AlertCircle, Eye, EyeOff } from 'lucide-react'
+import { Checkbox } from '@/components/ui/checkbox'
 import { maskPhone } from '@/lib/utils/masks'
 
 import type { User } from '@/types/database'
@@ -22,6 +22,9 @@ interface FormGestorRHProps {
 export function FormGestorRH({ empresaId, onClose, onSaved, gestor }: FormGestorRHProps) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [showSenha, setShowSenha] = useState(false)
+  const [showConfirmSenha, setShowConfirmSenha] = useState(false)
+  const [confirmSenha, setConfirmSenha] = useState('')
   const { departamentos, loading: deptLoading } = useCargosEDepartamentos(empresaId)
   const isEditing = !!gestor
 
@@ -66,6 +69,10 @@ export function FormGestorRH({ empresaId, onClose, onSaved, gestor }: FormGestor
           setError(passwordError)
           return
         }
+        if (formData.senha !== confirmSenha) {
+          setError('As senhas não conferem')
+          return
+        }
       }
     } else {
       if (!formData.senha) {
@@ -75,6 +82,10 @@ export function FormGestorRH({ empresaId, onClose, onSaved, gestor }: FormGestor
       const passwordError = validatePassword(formData.senha)
       if (passwordError) {
         setError(passwordError)
+        return
+      }
+      if (formData.senha !== confirmSenha) {
+        setError('As senhas não conferem')
         return
       }
     }
@@ -172,14 +183,24 @@ export function FormGestorRH({ empresaId, onClose, onSaved, gestor }: FormGestor
                 <label className="text-xs font-medium text-muted-foreground">
                   Senha {!isEditing && <span className="text-red-500">*</span>}
                 </label>
-                <Input
-                  type="password"
-                  value={formData.senha}
-                  onChange={e => setFormData(f => ({ ...f, senha: e.target.value }))}
-                  placeholder={isEditing ? 'Deixe em branco para manter a senha atual' : 'Mínimo 8 caracteres'}
-                  className="bg-card"
-                  required={!isEditing}
-                />
+                <div className="relative">
+                  <Input
+                    type={showSenha ? 'text' : 'password'}
+                    value={formData.senha}
+                    onChange={e => setFormData(f => ({ ...f, senha: e.target.value }))}
+                    placeholder={isEditing ? 'Deixe em branco para manter a senha atual' : 'Mínimo 8 caracteres'}
+                    className="bg-card pr-10"
+                    required={!isEditing}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowSenha(v => !v)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                    tabIndex={-1}
+                  >
+                    {showSenha ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
                 {formData.senha && !validatePassword(formData.senha) ? (
                   <p className="text-xs text-green-500">✓ Senha válida</p>
                 ) : formData.senha ? (
@@ -194,6 +215,38 @@ export function FormGestorRH({ empresaId, onClose, onSaved, gestor }: FormGestor
                   </div>
                 ) : null}
               </div>
+
+              {(formData.senha || !isEditing) && (
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-muted-foreground">
+                    Confirmar Senha {!isEditing && <span className="text-red-500">*</span>}
+                  </label>
+                  <div className="relative">
+                    <Input
+                      type={showConfirmSenha ? 'text' : 'password'}
+                      value={confirmSenha}
+                      onChange={e => setConfirmSenha(e.target.value)}
+                      placeholder="Repita a senha"
+                      className="bg-card pr-10"
+                      required={!isEditing}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmSenha(v => !v)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                      tabIndex={-1}
+                    >
+                      {showConfirmSenha ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                  {confirmSenha && formData.senha !== confirmSenha && (
+                    <p className="text-xs text-red-500">As senhas não conferem</p>
+                  )}
+                  {confirmSenha && formData.senha === confirmSenha && (
+                    <p className="text-xs text-green-500">✓ Senhas conferem</p>
+                  )}
+                </div>
+              )}
             </CardContent>
           </Card>
 

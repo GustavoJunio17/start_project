@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-
+import { Eye, EyeOff } from "lucide-react"
 import { createClient } from "@/lib/db/client"
 import { useAuth } from "@/hooks/useAuth"
 import type { User, Role } from "@/types/database"
@@ -30,6 +30,9 @@ const ROLE_LABELS: Record<string, string> = {
 export function FormUsuario({ user, mode = 'convidar', onClose, onSaved }: FormUsuarioProps) {
   const [loading, setLoading] = useState(false)
   const [empresas, setEmpresas] = useState<Empresa[]>([])
+  const [showSenha, setShowSenha] = useState(false)
+  const [showConfirmSenha, setShowConfirmSenha] = useState(false)
+  const [confirmSenha, setConfirmSenha] = useState('')
   const supabase = createClient()
   const { user: currentUser } = useAuth()
   const isSuperGestor = currentUser?.role === 'super_gestor'
@@ -80,6 +83,10 @@ export function FormUsuario({ user, mode = 'convidar', onClose, onSaved }: FormU
       const { valid } = validatePassword(formData.senha)
       if (!valid) {
         alert('A senha não atende aos requisitos: mín. 8 caracteres, 1 maiúscula, 1 minúscula, 1 número')
+        return
+      }
+      if (formData.senha !== confirmSenha) {
+        alert('As senhas não conferem')
         return
       }
     } else if (mode === 'criar') {
@@ -222,16 +229,56 @@ export function FormUsuario({ user, mode = 'convidar', onClose, onSaved }: FormU
               {(mode === 'criar' || user) && (
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-gray-300">{mode === 'criar' ? 'Senha *' : 'Nova Senha (Opcional)'}</label>
-                  <input
-                    type="password"
-                    value={formData.senha}
-                    onChange={e => setFormData(f => ({...f, senha: e.target.value}))}
-                    placeholder={mode === 'criar' ? 'Mínimo 8 caracteres' : 'Deixe em branco para manter a atual'}
-                    required={mode === 'criar'}
-                    minLength={8}
-                    className="w-full bg-[#0A0E27] border border-[#1e2a5e] rounded-lg px-4 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#00D4FF] focus:ring-1 focus:ring-[#00D4FF]/50 transition-all"
-                  />
+                  <div className="relative">
+                    <input
+                      type={showSenha ? 'text' : 'password'}
+                      value={formData.senha}
+                      onChange={e => setFormData(f => ({...f, senha: e.target.value}))}
+                      placeholder={mode === 'criar' ? 'Mínimo 8 caracteres' : 'Deixe em branco para manter a atual'}
+                      required={mode === 'criar'}
+                      minLength={8}
+                      className="w-full bg-[#0A0E27] border border-[#1e2a5e] rounded-lg px-4 py-2.5 pr-10 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#00D4FF] focus:ring-1 focus:ring-[#00D4FF]/50 transition-all"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowSenha(v => !v)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white transition-colors"
+                      tabIndex={-1}
+                    >
+                      {showSenha ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
                   <PasswordStrength password={formData.senha} />
+                </div>
+              )}
+
+              {(mode === 'criar' || (user && formData.senha)) && (
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-gray-300">Confirmar Senha {mode === 'criar' && '*'}</label>
+                  <div className="relative">
+                    <input
+                      type={showConfirmSenha ? 'text' : 'password'}
+                      value={confirmSenha}
+                      onChange={e => setConfirmSenha(e.target.value)}
+                      placeholder="Repita a senha"
+                      required={mode === 'criar'}
+                      className="w-full bg-[#0A0E27] border border-[#1e2a5e] rounded-lg px-4 py-2.5 pr-10 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#00D4FF] focus:ring-1 focus:ring-[#00D4FF]/50 transition-all"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmSenha(v => !v)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white transition-colors"
+                      tabIndex={-1}
+                    >
+                      {showConfirmSenha ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                  {confirmSenha && formData.senha !== confirmSenha && (
+                    <p className="text-xs text-red-400">As senhas não conferem</p>
+                  )}
+                  {confirmSenha && formData.senha === confirmSenha && (
+                    <p className="text-xs text-green-400">✓ Senhas conferem</p>
+                  )}
                 </div>
               )}
 

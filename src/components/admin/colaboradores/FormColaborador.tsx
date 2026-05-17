@@ -105,6 +105,8 @@ export function FormColaborador({ colaborador, empresas, onClose, onSaved, userR
   const [emailConta, setEmailConta] = useState('')
   const [senhaConta, setSenhaConta] = useState(() => gerarSenha())
   const [showSenha, setShowSenha] = useState(true)
+  const [confirmarSenhaConta, setConfirmarSenhaConta] = useState('')
+  const [showConfirmSenha, setShowConfirmSenha] = useState(false)
 
   useEffect(() => {
     if (colaborador) {
@@ -144,6 +146,10 @@ export function FormColaborador({ colaborador, empresas, onClose, onSaved, userR
         }
         if (!senhaConta.trim()) {
           toast.error('Defina ou gere uma senha para a conta')
+          return
+        }
+        if (senhaConta !== confirmarSenhaConta) {
+          toast.error('As senhas não conferem')
           return
         }
 
@@ -616,6 +622,33 @@ export function FormColaborador({ colaborador, empresas, onClose, onSaved, userR
                       <p className="text-xs text-gray-500">
                         Defina uma senha ou clique no botão para gerar uma automaticamente. Compartilhe com o colaborador após o cadastro.
                       </p>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-medium text-gray-400">Confirmar senha <span className="text-red-400">*</span></label>
+                      <div className="relative">
+                        <input
+                          type={showConfirmSenha ? 'text' : 'password'}
+                          value={confirmarSenhaConta}
+                          onChange={e => setConfirmarSenhaConta(e.target.value)}
+                          placeholder="Repita a senha"
+                          required
+                          className="w-full bg-[#111633] border border-[#1e2a5e] rounded-lg px-4 py-2.5 pr-10 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#00D4FF] focus:ring-1 focus:ring-[#00D4FF]/50 transition-all"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowConfirmSenha(v => !v)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white transition-colors"
+                        >
+                          {showConfirmSenha ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      </div>
+                      {confirmarSenhaConta && senhaConta !== confirmarSenhaConta && (
+                        <p className="text-xs text-red-400">As senhas não conferem</p>
+                      )}
+                      {confirmarSenhaConta && senhaConta === confirmarSenhaConta && (
+                        <p className="text-xs text-green-400">✓ Senhas conferem</p>
+                      )}
                     </div>
                   </div>
                 </div>
