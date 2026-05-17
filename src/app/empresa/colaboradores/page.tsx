@@ -15,7 +15,7 @@ import { FormColaborador } from '@/components/admin/colaboradores/FormColaborado
 import type { Colaborador, StatusColaborador } from '@/types/database'
 import { Search, Plus, MoreHorizontal, Edit, Trash, FileCheck, Copy, CheckCheck, ExternalLink, X } from 'lucide-react'
 import type { TemplateTeste } from '@/types/database'
-import { toast, Toaster } from 'sonner'
+import { toast } from 'sonner'
 
 interface TesteLink {
   id: string
@@ -169,7 +169,6 @@ export default function ColaboradoresPage() {
 
   return (
     <>
-      <Toaster />
       <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>

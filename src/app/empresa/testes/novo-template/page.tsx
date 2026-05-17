@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/hooks/useAuth'
 import { ArrowLeft, Plus, Trash2, Save, Check } from 'lucide-react'
-import { toast, Toaster } from 'sonner'
+import { toast } from 'sonner'
 
 type TipoTeste = 'disc' | 'logica' | 'tecnico'
 
@@ -154,7 +154,6 @@ export default function NovoTemplatePage() {
 
   return (
     <>
-      <Toaster />
       <div className="max-w-4xl mx-auto space-y-6 pb-12">
         <div className="flex items-center gap-4">
           <button type="button" onClick={() => router.back()}

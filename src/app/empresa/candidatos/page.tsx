@@ -12,7 +12,7 @@ import { Pagination } from '@/components/ui/pagination'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Search, Download, CheckCircle, ThumbsDown, Star, MoreVertical, X, Link2, Copy, Eye, EyeOff, RefreshCw, UserCheck, Calendar, StickyNote, MessageSquare, Briefcase, History, RotateCcw } from 'lucide-react'
 import { Label } from '@/components/ui/label'
-import { toast, Toaster } from 'sonner'
+import { toast } from 'sonner'
 import { ClassificacaoBadge, MatchScoreBadge } from '@/components/ranking/ClassificacaoBadge'
 import { DISCBars } from '@/components/disc/DISCChart'
 import type { Candidato, Vaga } from '@/types/database'
@@ -472,7 +472,6 @@ export default function CandidatosPage() {
 
   return (
     <>
-    <Toaster richColors position="top-right" />
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-6">
         <div>

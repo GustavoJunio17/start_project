@@ -12,7 +12,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ArrowLeft, Save } from 'lucide-react'
 import { TemplatesMultiSelect } from '@/components/ui/templates-multiselect'
-import { toast, Toaster } from 'sonner'
+import { toast } from 'sonner'
 import { formatBRDateInput, formatDateToISO } from '@/lib/utils/date'
 import { formatBRL, centsToFloat } from '@/lib/utils/currency'
 import type { TemplateTeste } from '@/types/database'
@@ -189,7 +189,6 @@ export default function NovaVagaPage() {
 
   return (
     <>
-      <Toaster />
       <div className="max-w-4xl mx-auto space-y-6 pb-12">
       <div className="flex items-center gap-4">
         <Button variant="outline" size="icon" onClick={() => router.back()}>
