@@ -141,6 +141,7 @@ CREATE TABLE feedbacks (
   empresa_id UUID NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
   colaborador_id UUID REFERENCES colaboradores(id) ON DELETE CASCADE,
   candidato_id UUID REFERENCES candidatos(id) ON DELETE CASCADE,
+  candidatura_id UUID REFERENCES candidaturas(id) ON DELETE CASCADE,
   autor_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   tipo tipo_feedback NOT NULL,
   parar TEXT,

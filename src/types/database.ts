@@ -220,6 +220,7 @@ export interface Feedback {
   empresa_id: string
   colaborador_id: string | null
   candidato_id: string | null
+  candidatura_id: string | null
   autor_id: string
   tipo: TipoFeedback
   parar: string | null
