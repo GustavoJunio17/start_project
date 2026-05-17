@@ -16,6 +16,7 @@ import { toast } from 'sonner'
 import { ClassificacaoBadge, MatchScoreBadge } from '@/components/ranking/ClassificacaoBadge'
 import { DISCBars } from '@/components/disc/DISCChart'
 import type { Candidato, Vaga } from '@/types/database'
+import { maskDate, dateDisplayToISO, dateISOToDisplay } from '@/lib/utils/masks'
 import { AgendarEntrevistaModal } from '@/components/empresa/candidatos/AgendarEntrevistaModal'
 import { ObservacaoInternaModal } from '@/components/empresa/candidatos/ObservacaoInternaModal'
 import { FeedbackCandidatoModal } from '@/components/empresa/candidatos/FeedbackCandidatoModal'
@@ -76,7 +77,7 @@ export default function CandidatosPage() {
   const [isApprovalModalOpen, setIsApprovalModalOpen] = useState(false)
   const [candidaturaForApproval, setCandidaturaForApproval] = useState<Candidatura | null>(null)
   const [formData, setFormData] = useState({
-    data_contratacao: new Date().toISOString().split('T')[0],
+    data_contratacao: dateISOToDisplay(new Date().toISOString().split('T')[0]),
     departamento: '',
     cargo: '',
     modelo_trabalho: 'presencial',
@@ -387,7 +388,7 @@ export default function CandidatosPage() {
     setCandidaturaForApproval(c)
     setShowSenhaConta(true)
     setFormData({
-      data_contratacao: new Date().toISOString().split('T')[0],
+      data_contratacao: dateISOToDisplay(new Date().toISOString().split('T')[0]),
       departamento: c.vaga_departamento || '',
       cargo: c.vaga_cargo || '',
       modelo_trabalho: 'presencial',
@@ -414,6 +415,7 @@ export default function CandidatosPage() {
 
     setApprovingId(candidaturaForApproval.id)
     try {
+      const isoDataContratacao = dateDisplayToISO(formData.data_contratacao)
       const res = await fetch('/api/candidatos/aprovar', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -423,6 +425,7 @@ export default function CandidatosPage() {
           nome: candidaturaForApproval.nome,
           email: candidaturaForApproval.email,
           ...formData,
+          data_contratacao: isoDataContratacao || formData.data_contratacao,
         }),
       })
 
@@ -816,7 +819,7 @@ export default function CandidatosPage() {
         <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-xl">
-              {showTestLink ? '✅ Link Gerado' : 'Enviar Teste DISC'}
+              {showTestLink ? '✅ Link Gerado' : 'Enviar Teste'}
             </DialogTitle>
           </DialogHeader>
 
@@ -1032,9 +1035,11 @@ export default function CandidatosPage() {
                     </Label>
                     <Input
                       id="data_contratacao"
-                      type="date"
                       value={formData.data_contratacao}
-                      onChange={(e) => setFormData({ ...formData, data_contratacao: e.target.value })}
+                      onChange={(e) => setFormData({ ...formData, data_contratacao: maskDate(e.target.value) })}
+                      placeholder="DD/MM/AAAA"
+                      inputMode="numeric"
+                      maxLength={10}
                       className="bg-card border-border"
                     />
                   </div>
@@ -1310,7 +1315,7 @@ export default function CandidatosPage() {
                 >
                   <Link2 className="w-5 h-5 text-[#00D4FF] flex-shrink-0" />
                   <div className="flex-1">
-                    <p className="font-medium text-foreground">Enviar Teste DISC</p>
+                    <p className="font-medium text-foreground">Enviar Teste</p>
                     <p className="text-xs text-muted-foreground">Gerar link para o candidato responder</p>
                   </div>
                 </Button>
@@ -1623,7 +1628,7 @@ export default function CandidatosPage() {
               >
                 <Link2 className="w-5 h-5 text-[#00D4FF] flex-shrink-0" />
                 <div className="flex-1">
-                  <p className="font-medium text-foreground">Enviar Teste DISC</p>
+                  <p className="font-medium text-foreground">Enviar Teste</p>
                   <p className="text-xs text-muted-foreground">Candidato ainda não respondeu o teste</p>
                 </div>
               </Button>

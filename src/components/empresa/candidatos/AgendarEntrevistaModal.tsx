@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Calendar, Video, MapPin, Trash } from 'lucide-react'
 import { toast } from 'sonner'
+import { maskDate, maskTime, dateDisplayToISO } from '@/lib/utils/masks'
 
 interface Agendamento {
   id: string
@@ -55,6 +56,11 @@ export function AgendarEntrevistaModal({ open, onOpenChange, candidaturaId, cand
       toast.error('Informe data e hora')
       return
     }
+    const isoData = dateDisplayToISO(data)
+    if (!isoData) {
+      toast.error('Data inválida. Use o formato DD/MM/AAAA')
+      return
+    }
     setLoading(true)
     try {
       const res = await fetch('/api/agendamentos', {
@@ -63,7 +69,7 @@ export function AgendarEntrevistaModal({ open, onOpenChange, candidaturaId, cand
         body: JSON.stringify({
           candidatura_id: candidaturaId,
           candidato_id: candidatoId,
-          data_hora: new Date(`${data}T${hora}`).toISOString(),
+          data_hora: new Date(`${isoData}T${hora}`).toISOString(),
           tipo,
           link_reuniao: tipo === 'online' ? link : null,
           endereco: tipo === 'presencial' ? endereco : null,
@@ -108,11 +114,25 @@ export function AgendarEntrevistaModal({ open, onOpenChange, candidaturaId, cand
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label className="text-xs font-semibold mb-1.5 block">Data</Label>
-              <Input type="date" value={data} onChange={e => setData(e.target.value)} className="bg-card border-border" />
+              <Input
+                value={data}
+                onChange={e => setData(maskDate(e.target.value))}
+                placeholder="DD/MM/AAAA"
+                inputMode="numeric"
+                maxLength={10}
+                className="bg-card border-border"
+              />
             </div>
             <div>
               <Label className="text-xs font-semibold mb-1.5 block">Hora</Label>
-              <Input type="time" value={hora} onChange={e => setHora(e.target.value)} className="bg-card border-border" />
+              <Input
+                value={hora}
+                onChange={e => setHora(maskTime(e.target.value))}
+                placeholder="HH:MM"
+                inputMode="numeric"
+                maxLength={5}
+                className="bg-card border-border"
+              />
             </div>
           </div>
 

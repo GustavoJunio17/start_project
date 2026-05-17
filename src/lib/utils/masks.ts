@@ -30,6 +30,29 @@ export function maskDate(value: string): string {
   return `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}`
 }
 
+export function maskTime(value: string): string {
+  const d = value.replace(/\D/g, '').slice(0, 4)
+  if (d.length <= 2) return d
+  if (d.length === 3) return `${d.slice(0, 2)}:${d.slice(2)}`
+  const h = Math.min(parseInt(d.slice(0, 2), 10), 23).toString().padStart(2, '0')
+  const m = Math.min(parseInt(d.slice(2, 4), 10), 59).toString().padStart(2, '0')
+  return `${h}:${m}`
+}
+
+// dd/mm/aaaa → yyyy-mm-dd (para enviar à API)
+export function dateDisplayToISO(display: string): string {
+  const d = display.replace(/\D/g, '')
+  if (d.length !== 8) return ''
+  return `${d.slice(4)}-${d.slice(2, 4)}-${d.slice(0, 2)}`
+}
+
+// yyyy-mm-dd → dd/mm/aaaa (para exibir)
+export function dateISOToDisplay(iso: string): string {
+  if (!iso || iso.length < 10) return ''
+  const [yyyy, mm, dd] = iso.slice(0, 10).split('-')
+  return `${dd}/${mm}/${yyyy}`
+}
+
 export function maskCurrency(value: string): string {
   const digits = value.replace(/\D/g, '')
   if (!digits) return ''

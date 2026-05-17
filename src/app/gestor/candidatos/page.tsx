@@ -11,6 +11,7 @@ import { DISCChart, DISCBars } from '@/components/disc/DISCChart'
 import { Pagination } from '@/components/ui/pagination'
 import type { Candidato, StatusCandidatura, TipoAgendamento, Vaga } from '@/types/database'
 import { Search, Calendar, Eye } from 'lucide-react'
+import { maskDate, maskTime, dateDisplayToISO } from '@/lib/utils/masks'
 
 const supabase = createClient()
 const ITEMS_PER_PAGE = 20
@@ -30,7 +31,7 @@ export default function GestorCandidatosPage() {
   const [filterStatus, setFilterStatus] = useState('all')
   const [selectedCandidato, setSelectedCandidato] = useState<Candidato | null>(null)
   const [agendDialogOpen, setAgendDialogOpen] = useState(false)
-  const [agendForm, setAgendForm] = useState({ data_hora: '', tipo: 'online' as TipoAgendamento, link_reuniao: '', endereco: '', observacoes: '' })
+  const [agendForm, setAgendForm] = useState({ data: '', hora: '14:00', tipo: 'online' as TipoAgendamento, link_reuniao: '', endereco: '', observacoes: '' })
   const [agendCandId, setAgendCandId] = useState('')
   const [page, setPage] = useState(1)
 
@@ -72,9 +73,14 @@ export default function GestorCandidatosPage() {
   const handleAgendar = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!user?.empresa_id) return
+    const isoData = dateDisplayToISO(agendForm.data)
+    if (!isoData) return
+    const { data: _d, hora, ...rest } = agendForm
     await supabase.from('agendamentos').insert({
       candidato_id: agendCandId, empresa_id: user.empresa_id,
-      gestor_responsavel_id: user.id, ...agendForm,
+      gestor_responsavel_id: user.id,
+      data_hora: new Date(`${isoData}T${hora}`).toISOString(),
+      ...rest,
     })
     await supabase.from('candidatos').update({ status_candidatura: 'entrevista_agendada' }).eq('id', agendCandId)
     setAgendDialogOpen(false)
@@ -148,10 +154,17 @@ export default function GestorCandidatosPage() {
         <DialogContent className="bg-[#0A0E27] border-[#1e2a5e]">
           <DialogHeader><DialogTitle className="text-white">Agendar Entrevista</DialogTitle></DialogHeader>
           <form onSubmit={handleAgendar} className="space-y-4">
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium text-gray-300">Data e Hora</label>
-              <input type="datetime-local" value={agendForm.data_hora} onChange={e => setAgendForm({ ...agendForm, data_hora: e.target.value })} required
-                className="w-full px-3 py-2.5 bg-[#111633] border border-[#1e2a5e] rounded-lg text-white text-sm focus:outline-none focus:border-[#00D4FF]/50" />
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-gray-300">Data</label>
+                <input value={agendForm.data} onChange={e => setAgendForm({ ...agendForm, data: maskDate(e.target.value) })} placeholder="DD/MM/AAAA" inputMode="numeric" maxLength={10} required
+                  className="w-full px-3 py-2.5 bg-[#111633] border border-[#1e2a5e] rounded-lg text-white text-sm focus:outline-none focus:border-[#00D4FF]/50" />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-gray-300">Hora</label>
+                <input value={agendForm.hora} onChange={e => setAgendForm({ ...agendForm, hora: maskTime(e.target.value) })} placeholder="HH:MM" inputMode="numeric" maxLength={5}
+                  className="w-full px-3 py-2.5 bg-[#111633] border border-[#1e2a5e] rounded-lg text-white text-sm focus:outline-none focus:border-[#00D4FF]/50" />
+              </div>
             </div>
             <div className="space-y-1.5">
               <label className="text-sm font-medium text-gray-300">Tipo</label>

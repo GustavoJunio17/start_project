@@ -258,10 +258,8 @@ export default function CargosDepartamentosPage() {
                   </td>
                   <td className="px-4 py-3.5">
                     <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <button className="p-1.5 rounded-lg text-gray-500 hover:text-white hover:bg-white/10 transition-colors">
-                          <MoreHorizontal className="w-4 h-4" />
-                        </button>
+                      <DropdownMenuTrigger className="p-1.5 rounded-lg text-gray-500 hover:text-white hover:bg-white/10 transition-colors">
+                        <MoreHorizontal className="w-4 h-4" />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent
                         align="end"
