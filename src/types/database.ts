@@ -20,7 +20,9 @@ export type RegimeContratoColaborador = 'CLT' | 'PJ' | 'Estagio' | 'Freelance'
 
 export type NivelColaborador = 'Junior' | 'Pleno' | 'Senior' | 'Specialist'
 
-export type TipoTeste = 'disc' | 'logica' | 'vendas' | 'atendimento'
+export type TipoTeste = 'disc' | 'logica' | 'tecnico' | 'vendas' | 'atendimento'
+
+export type TipoQuestao = 'multipla_escolha' | 'dissertativa'
 
 export type TipoFeedback = 'interno_colaborador' | 'externo_candidato'
 
@@ -101,7 +103,18 @@ export interface TemplateTeste {
   nome: string
   descricao: string | null
   questoes_ids: string[]
+  tipo_teste: TipoTeste
   created_at: string
+}
+
+export interface QuestaoGeral {
+  id: string
+  empresa_id: string | null
+  tipo_teste: TipoTeste
+  pergunta: string
+  tipo_questao: TipoQuestao
+  // Para multipla_escolha: [{ texto: string, correta: boolean }]; para dissertativa: null
+  opcoes: { texto: string; correta: boolean }[] | null
 }
 
 export interface Vaga {
@@ -114,6 +127,7 @@ export interface Vaga {
   perfil_disc_ideal: PerfilDISC | null
   status: StatusVaga
   template_testes_id?: string | null
+  template_testes_ids?: string[]
   criado_por: string | null
   created_at: string
   modelo_trabalho?: ModeloTrabalho | null

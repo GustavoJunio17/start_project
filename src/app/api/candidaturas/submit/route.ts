@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireRole, withErrorHandler } from '@/lib/auth/api-helpers'
 import pool from '@/lib/db/pool'
+import { randomBytes } from 'crypto'
 
 export const POST = withErrorHandler(async (request: NextRequest) => {
   const user = await requireRole(['candidato'])
@@ -21,7 +22,7 @@ export const POST = withErrorHandler(async (request: NextRequest) => {
   }
 
   const { rows: vagaRows } = await pool.query(
-    'SELECT id FROM vagas WHERE id = $1 AND status = $2',
+    'SELECT id, template_testes_id, template_testes_ids FROM vagas WHERE id = $1 AND status = $2',
     [vagaId, 'aberta']
   )
 
@@ -77,8 +78,27 @@ export const POST = withErrorHandler(async (request: NextRequest) => {
     ]
   )
 
+  const candidaturaId = rows[0].id
+
+  const vaga = vagaRows[0]
+  const templateIds: string[] = Array.isArray(vaga.template_testes_ids) && vaga.template_testes_ids.length > 0
+    ? vaga.template_testes_ids
+    : vaga.template_testes_id
+      ? [vaga.template_testes_id]
+      : []
+
+  const tokens: string[] = []
+  for (const templateId of templateIds) {
+    const token = randomBytes(32).toString('hex')
+    await pool.query(
+      `INSERT INTO teste_links (template_id, candidatura_id, token) VALUES ($1, $2, $3)`,
+      [templateId, candidaturaId, token],
+    )
+    tokens.push(token)
+  }
+
   return NextResponse.json(
-    { id: rows[0].id, message: 'Candidatura enviada com sucesso' },
+    { id: candidaturaId, message: 'Candidatura enviada com sucesso', tokens },
     { status: 201 }
   )
 })

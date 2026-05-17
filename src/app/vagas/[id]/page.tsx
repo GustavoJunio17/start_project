@@ -5,13 +5,16 @@ import { useParams } from 'next/navigation'
 import { useAuth } from '@/hooks/useAuth'
 import { toast } from 'sonner'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { FileText, ListChecks, Award, Layers, ArrowLeft, Upload, CheckCircle, LogIn, UserPlus } from 'lucide-react'
+import { Toaster } from 'sonner'
 import type { Vaga } from '@/types/database'
 import { maskPhone, maskCurrency } from '@/lib/utils/masks'
 
 export default function VagaDetailPage() {
   const params = useParams()
   const vagaId = params.id as string
+  const router = useRouter()
   const { user, loading: authLoading } = useAuth()
   const [vaga, setVaga] = useState<Vaga | null>(null)
   const [vagaLoading, setVagaLoading] = useState(true)
@@ -69,7 +72,14 @@ export default function VagaDetailPage() {
       const response = await fetch('/api/candidaturas/submit', { method: 'POST', body: fd, credentials: 'include' })
       if (response.status === 409) { toast.error('Você já enviou uma candidatura para esta vaga'); setSubmitted(true); return }
       if (!response.ok) throw new Error()
-      setSubmitted(true)
+      const data = await response.json()
+      if (data.tokens?.length > 0) {
+        const [first, ...rest] = data.tokens
+        const next = rest.length > 0 ? `?next=${rest.join(',')}` : ''
+        router.push(`/testes/responder/${first}${next}`)
+      } else {
+        setSubmitted(true)
+      }
     } catch { toast.error('Erro ao enviar candidatura') }
     finally { setSubmitting(false) }
   }
@@ -128,6 +138,7 @@ export default function VagaDetailPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#0A0E27] to-[#1a1f3a]">
+      <Toaster richColors position="top-right" />
       <header className="flex items-center justify-between px-6 py-4 border-b border-[#1e2a5e]">
         <Link href="/vagas" className="flex items-center gap-2 text-[#00D4FF] hover:text-white transition-colors">
           <ArrowLeft className="w-4 h-4" /><span>Voltar</span>
@@ -245,7 +256,7 @@ export default function VagaDetailPage() {
                   <div className="space-y-1.5"><label className="text-xs font-semibold text-gray-300">Pretensão Salarial</label><input name="pretensaoSalarial" value={formData.pretensaoSalarial} onChange={handleInputChange} placeholder="R$ 0,00" inputMode="numeric" className={inputClass} /></div>
                   <div className="space-y-1.5">
                     <label className="text-xs font-semibold text-gray-300">Currículo (PDF/DOC) *</label>
-                    <input id="curriculo" type="file" accept=".pdf,.doc,.docx" onChange={handleFileChange} className="hidden" required />
+                    <input id="curriculo" type="file" accept=".pdf,.doc,.docx" onChange={handleFileChange} className="hidden" />
                     <label htmlFor="curriculo" className="flex items-center justify-center gap-2 p-3 border-2 border-dashed border-[#1e2a5e] rounded-lg cursor-pointer hover:border-[#00D4FF]/50 transition-colors bg-[#0A0E27]">
                       <Upload className="w-4 h-4 text-gray-500" /><span className="text-xs text-gray-500">{fileName || 'Escolha um arquivo'}</span>
                     </label>

@@ -139,9 +139,22 @@ export default function EmpresaTestesPage() {
                       </button>
                     </div>
                   </div>
-                  <span className="text-xs text-gray-500 bg-white/5 inline-block px-2 py-1 rounded mt-2">
-                    {t.questoes_ids.length} questões
-                  </span>
+                  <div className="flex items-center gap-2 mt-2">
+                    <span className="text-xs text-gray-500 bg-white/5 inline-block px-2 py-1 rounded">
+                      {t.questoes_ids.length} questões
+                    </span>
+                    <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
+                      t.tipo_teste === 'disc'
+                        ? 'bg-blue-500/15 text-blue-400'
+                        : t.tipo_teste === 'logica'
+                        ? 'bg-purple-500/15 text-purple-400'
+                        : t.tipo_teste === 'tecnico'
+                        ? 'bg-orange-500/15 text-orange-400'
+                        : 'bg-gray-500/15 text-gray-400'
+                    }`}>
+                      {t.tipo_teste === 'disc' ? 'DISC' : t.tipo_teste === 'logica' ? 'Lógica' : t.tipo_teste === 'tecnico' ? 'Técnico' : t.tipo_teste}
+                    </span>
+                  </div>
                 </div>
               ))}
             </div>

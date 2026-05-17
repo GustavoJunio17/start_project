@@ -6,7 +6,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { Progress } from '@/components/ui/progress'
 import { DISCBars } from '@/components/disc/DISCChart'
 import type { QuestaoDisc, Candidato, TipoTeste, PerfilDISC } from '@/types/database'
-import { ClipboardList, Play, CheckCircle, Clock, Link2, ExternalLink } from 'lucide-react'
+import { ClipboardList, Play, CheckCircle, Clock, ExternalLink } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const DEFAULT_DISC_QUESTIONS: Omit<QuestaoDisc, 'id' | 'empresa_id' | 'vaga_id'>[] = [
@@ -41,7 +41,7 @@ export default function CandidatoTestesPage() {
   const [resultado, setResultado] = useState<PerfilDISC | null>(null)
   const [startTime, setStartTime] = useState<number>(0)
   const [loading, setLoading] = useState(true)
-  const [linksEnviados, setLinksEnviados] = useState<{ id: string; token: string; respondido: boolean; template_nome: string; empresa_nome: string; created_at: string; expires_at: string }[]>([])
+  const [linksEnviados, setLinksEnviados] = useState<{ id: string; token: string; respondido: boolean; template_nome: string; empresa_nome: string; vaga_titulo: string | null; created_at: string; expires_at: string }[]>([])
   const supabase = createClient()
 
   useEffect(() => {
@@ -104,6 +104,13 @@ export default function CandidatoTestesPage() {
   if (loading) return <div className="flex items-center justify-center h-64"><div className="w-8 h-8 border-2 border-[#00D4FF]/20 border-t-[#00D4FF] rounded-full animate-spin" /></div>
 
   if (state === 'list') {
+    const linksPendentes = linksEnviados.filter(l => !l.respondido)
+    const linksConcluidos = linksEnviados.filter(l => l.respondido)
+    const discPendentes = candidaturas.filter(c => !c.perfil_disc)
+    const discConcluidos = candidaturas.filter(c => c.perfil_disc)
+    const temPendentes = linksPendentes.length > 0 || discPendentes.length > 0
+    const temAlgo = linksEnviados.length > 0 || candidaturas.length > 0
+
     return (
       <div className="space-y-8 animate-in fade-in duration-700">
         <div>
@@ -113,90 +120,117 @@ export default function CandidatoTestesPage() {
           <p className="text-gray-400 text-sm mt-1">Realize os testes necessários para as vagas que você se candidatou.</p>
         </div>
 
-        {linksEnviados.length > 0 && (
+        {!temAlgo && (
+          <div className="glass-card py-20 text-center border-dashed">
+            <ClipboardList size={40} className="text-gray-700 mx-auto mb-4" />
+            <p className="text-gray-400">Candidate-se a uma vaga para realizar os testes.</p>
+          </div>
+        )}
+
+        {temPendentes && (
           <div className="space-y-3">
-            <p className="text-sm font-semibold text-[#00D4FF] uppercase tracking-wider flex items-center gap-2">
-              <Link2 className="w-4 h-4" /> Testes Enviados pela Empresa
+            <p className="text-sm font-semibold text-amber-400 uppercase tracking-wider flex items-center gap-2">
+              <Clock className="w-4 h-4" /> Testes Pendentes
             </p>
             <div className="grid gap-3">
-              {linksEnviados.map((link) => (
-                <div key={link.id} className="glass-card p-5 flex items-center justify-between gap-4">
+              {linksPendentes.map((link) => (
+                <div key={link.id} className="glass-card p-5 flex items-center justify-between gap-4 border-amber-500/20">
                   <div>
                     <p className="font-semibold text-white">{link.template_nome}</p>
-                    <p className="text-sm text-gray-500">{link.empresa_nome} · {new Date(link.created_at).toLocaleDateString('pt-BR')}</p>
+                    <p className="text-sm text-gray-500">
+                      {link.empresa_nome}
+                      {link.vaga_titulo && <> · <span className="text-gray-400">{link.vaga_titulo}</span></>}
+                      {' · '}{new Date(link.created_at).toLocaleDateString('pt-BR')}
+                    </p>
                   </div>
-                  {link.respondido ? (
-                    <span className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                      <CheckCircle className="w-3.5 h-3.5" /> Respondido
-                    </span>
-                  ) : (
-                    <a
-                      href={`/testes/responder/${link.token}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#00D4FF] to-[#0066FF] text-white rounded-lg text-sm font-semibold hover:opacity-90 transition-all"
-                    >
-                      <Play className="w-3.5 h-3.5" /> Responder
-                      <ExternalLink className="w-3 h-3" />
-                    </a>
-                  )}
+                  <a
+                    href={`/testes/responder/${link.token}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#00D4FF] to-[#0066FF] text-white rounded-lg text-sm font-semibold hover:opacity-90 transition-all whitespace-nowrap"
+                  >
+                    <Play className="w-3.5 h-3.5" /> Responder
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+              ))}
+
+              {discPendentes.map((cand, idx) => (
+                <div
+                  key={cand.id}
+                  className="glass-card p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 border-amber-500/20 animate-in fade-in slide-in-from-bottom-4 fill-mode-both"
+                  style={{ animationDelay: `${idx * 70}ms` }}
+                >
+                  <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#00D4FF]/10 to-[#0066FF]/10 border border-[#00D4FF]/20 flex items-center justify-center text-[#00D4FF] font-bold text-lg">
+                      {(cand.vaga as any)?.titulo?.charAt(0) || 'V'}
+                    </div>
+                    <div>
+                      <p className="font-bold text-white">{(cand.vaga as any)?.titulo || 'Vaga'}</p>
+                      <p className="text-sm text-gray-500">{(cand.empresa as any)?.nome} · Teste DISC</p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => startTest(cand, 'disc')}
+                    className="btn-primary min-w-[160px]"
+                  >
+                    <Play className="w-4 h-4" /> Iniciar Teste DISC
+                  </button>
                 </div>
               ))}
             </div>
           </div>
         )}
 
-        {candidaturas.length === 0 ? (
-          <div className="glass-card py-20 text-center border-dashed">
-            <ClipboardList size={40} className="text-gray-700 mx-auto mb-4" />
-            <p className="text-gray-400">Candidate-se a uma vaga para realizar os testes.</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-4">
-            {candidaturas.map((cand, idx) => (
-              <div 
-                key={cand.id} 
-                className="glass-card p-6 hover:border-[#00D4FF]/20 transition-all group animate-in fade-in slide-in-from-bottom-4 fill-mode-both"
-                style={{ animationDelay: `${idx * 70}ms` }}
-              >
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+        {(linksConcluidos.length > 0 || discConcluidos.length > 0) && (
+          <div className="space-y-3">
+            <p className="text-sm font-semibold text-emerald-400 uppercase tracking-wider flex items-center gap-2">
+              <CheckCircle className="w-4 h-4" /> Testes Concluídos
+            </p>
+            <div className="grid gap-3">
+              {linksConcluidos.map((link) => (
+                <div key={link.id} className="glass-card p-5 flex items-center justify-between gap-4 opacity-70">
+                  <div>
+                    <p className="font-semibold text-white">{link.template_nome}</p>
+                    <p className="text-sm text-gray-500">
+                      {link.empresa_nome}
+                      {link.vaga_titulo && <> · <span className="text-gray-400">{link.vaga_titulo}</span></>}
+                      {' · '}{new Date(link.created_at).toLocaleDateString('pt-BR')}
+                    </p>
+                  </div>
+                  <span className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 whitespace-nowrap">
+                    <CheckCircle className="w-3.5 h-3.5" /> Respondido
+                  </span>
+                </div>
+              ))}
+
+              {discConcluidos.map((cand) => (
+                <div key={cand.id} className="glass-card p-6 flex flex-col md:flex-row md:items-center justify-between gap-6 opacity-70">
                   <div className="flex items-center gap-4">
                     <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#00D4FF]/10 to-[#0066FF]/10 border border-[#00D4FF]/20 flex items-center justify-center text-[#00D4FF] font-bold text-lg">
                       {(cand.vaga as any)?.titulo?.charAt(0) || 'V'}
                     </div>
                     <div>
-                      <p className="font-bold text-white text-lg">{(cand.vaga as any)?.titulo || 'Vaga'}</p>
-                      <p className="text-sm text-gray-500">{(cand.empresa as any)?.nome}</p>
+                      <p className="font-bold text-white">{(cand.vaga as any)?.titulo || 'Vaga'}</p>
+                      <p className="text-sm text-gray-500">{(cand.empresa as any)?.nome} · Teste DISC</p>
                     </div>
                   </div>
-                  
                   <div className="flex items-center gap-4">
-                    {cand.perfil_disc ? (
-                      <div className="flex items-center gap-4">
-                        <span className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                          <CheckCircle className="w-3.5 h-3.5" /> Concluído
-                        </span>
-                        <div className="hidden md:block w-48">
-                          <DISCBars perfil={cand.perfil_disc} />
-                        </div>
-                      </div>
-                    ) : (
-                      <button 
-                        onClick={() => startTest(cand, 'disc')}
-                        className="btn-primary min-w-[160px]"
-                      >
-                        <Play className="w-4 h-4" /> Iniciar Teste DISC
-                      </button>
-                    )}
+                    <span className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                      <CheckCircle className="w-3.5 h-3.5" /> Concluído
+                    </span>
+                    <div className="hidden md:block w-48">
+                      <DISCBars perfil={cand.perfil_disc!} />
+                    </div>
                   </div>
+                  {cand.perfil_disc && (
+                    <div className="mt-4 pt-4 border-t border-white/[0.05] md:hidden w-full">
+                      <DISCBars perfil={cand.perfil_disc} />
+                    </div>
+                  )}
                 </div>
-                {cand.perfil_disc && (
-                  <div className="mt-6 pt-6 border-t border-white/[0.05] md:hidden">
-                    <DISCBars perfil={cand.perfil_disc} />
-                  </div>
-                )}
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         )}
       </div>

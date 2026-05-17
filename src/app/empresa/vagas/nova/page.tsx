@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ArrowLeft, Save } from 'lucide-react'
+import { TemplatesMultiSelect } from '@/components/ui/templates-multiselect'
 import { toast, Toaster } from 'sonner'
 import { formatBRDateInput, formatDateToISO } from '@/lib/utils/date'
 import { formatBRL, centsToFloat } from '@/lib/utils/currency'
@@ -43,7 +44,7 @@ export default function NovaVagaPage() {
     quantidade_vagas: '1',
     beneficios: '',
     diferenciais: '',
-    template_testes_id: '',
+    template_testes_ids: [] as string[],
   })
   const supabase = createClient()
 
@@ -58,6 +59,7 @@ export default function NovaVagaPage() {
     }
     loadTemplates()
   }, [user?.empresa_id])
+
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -115,7 +117,7 @@ export default function NovaVagaPage() {
           S: Math.max(1, Math.min(10, Number(form.perfil_disc_S) || 1)),
           C: Math.max(1, Math.min(10, Number(form.perfil_disc_C) || 1))
         },
-        template_testes_id: form.template_testes_id || null,
+        template_testes_ids: form.template_testes_ids,
         modelo_trabalho: form.modelo_trabalho || null,
         regime: form.regime || null,
         salario: centsToFloat(form.salario),
@@ -165,7 +167,7 @@ export default function NovaVagaPage() {
         quantidade_vagas: '1',
         beneficios: '',
         diferenciais: '',
-        template_testes_id: '',
+        template_testes_ids: [],
       })
       setSaving(false)
     } catch (error: any) {
@@ -363,28 +365,15 @@ export default function NovaVagaPage() {
 
           <div className="bg-[#111633] border border-[#1e2a5e] rounded-xl overflow-hidden">
             <div className="px-5 py-4 border-b border-[#1e2a5e]">
-              <p className="font-semibold text-white">Teste Aplicado</p>
-              <p className="text-sm text-gray-400 mt-1">Selecione qual template de testes será aplicado aos candidatos desta vaga (opcional)</p>
+              <p className="font-semibold text-white">Testes Aplicados</p>
+              <p className="text-sm text-gray-400 mt-1">Selecione quais testes serão aplicados aos candidatos desta vaga (opcional)</p>
             </div>
             <div className="p-5">
-              <div className="space-y-2">
-                <Label>Template de Testes</Label>
-                <select
-                  value={form.template_testes_id}
-                  onChange={e => setForm({ ...form, template_testes_id: e.target.value })}
-                  className="w-full bg-background border border-border rounded-md px-3 py-2 text-sm text-foreground"
-                >
-                  <option value="">Nenhum (sem teste)</option>
-                  {templates.map(t => (
-                    <option key={t.id} value={t.id}>{t.nome}</option>
-                  ))}
-                </select>
-                {form.template_testes_id && templates.find(t => t.id === form.template_testes_id)?.descricao && (
-                  <p className="text-xs text-muted-foreground mt-2">
-                    {templates.find(t => t.id === form.template_testes_id)?.descricao}
-                  </p>
-                )}
-              </div>
+              <TemplatesMultiSelect
+                templates={templates}
+                selected={form.template_testes_ids}
+                onChange={ids => setForm(f => ({ ...f, template_testes_ids: ids }))}
+              />
             </div>
           </div>
 

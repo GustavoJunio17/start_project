@@ -1,40 +1,49 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { createClient } from '@/lib/db/client'
 import { useAuth } from '@/hooks/useAuth'
-import { DISCChart, DISCBars } from '@/components/disc/DISCChart'
-import { ClassificacaoBadge, MatchScoreBadge } from '@/components/ranking/ClassificacaoBadge'
-import type { Candidato } from '@/types/database'
-import { ClipboardList, Calendar, MessageSquare, Briefcase, CheckCircle, Clock, XCircle, Brain } from 'lucide-react'
+import { ClipboardList, Calendar, MessageSquare, Briefcase, CheckCircle, Clock, XCircle } from 'lucide-react'
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
 
+interface Candidatura {
+  id: string
+  vaga_id: string
+  status: string
+  created_at: string
+  curriculo_nome: string | null
+  linkedin: string | null
+  pretensao_salarial: string | null
+  mensagem: string | null
+  vaga_titulo: string | null
+  vaga_categoria: string | null
+  empresa_nome: string | null
+}
+
 const STATUS_TIMELINE = [
-  { key: 'inscrito', label: 'Inscrito', icon: ClipboardList },
-  { key: 'em_avaliacao', label: 'Em Avaliação', icon: Clock },
-  { key: 'entrevista_agendada', label: 'Entrevista', icon: Calendar },
-  { key: 'aprovado', label: 'Aprovado', icon: CheckCircle },
+  { key: 'pendente', label: 'Inscrito', icon: ClipboardList },
+  { key: 'lido', label: 'Em Avaliação', icon: Clock },
+  { key: 'banco_talentos', label: 'Entrevista', icon: Calendar },
+  { key: 'contratado', label: 'Aprovado', icon: CheckCircle },
 ]
 
-const STATUS_ORDER = ['inscrito', 'em_avaliacao', 'entrevista_agendada', 'aprovado', 'contratado']
+const STATUS_ORDER = ['pendente', 'lido', 'banco_talentos', 'contratado']
 
 export default function CandidatoDashboard() {
   const { user } = useAuth()
-  const [candidaturas, setCandidaturas] = useState<Candidato[]>([])
+  const [candidaturas, setCandidaturas] = useState<Candidatura[]>([])
   const [loading, setLoading] = useState(true)
-  const supabase = createClient()
 
   useEffect(() => {
     if (!user) return
     async function load() {
-      const { data } = await supabase
-        .from('candidatos')
-        .select('*, vaga:vagas(titulo, perfil_disc_ideal), empresa:empresas(nome)')
-        .eq('user_id', user!.id)
-        .order('created_at', { ascending: false })
-      setCandidaturas(data || [])
-      setLoading(false)
+      try {
+        const res = await fetch('/api/candidaturas/minhas', { credentials: 'include' })
+        const json = res.ok ? await res.json() : { data: [] }
+        setCandidaturas(json.data || [])
+      } finally {
+        setLoading(false)
+      }
     }
     load()
   }, [user])
@@ -95,24 +104,20 @@ export default function CandidatoDashboard() {
             </Link>
           </div>
         ) : candidaturas.map(cand => {
-          const currentIndex = STATUS_ORDER.indexOf(cand.status_candidatura)
-          const isReprovado = cand.status_candidatura === 'reprovado'
+          const currentIndex = STATUS_ORDER.indexOf(cand.status)
+          const isReprovado = cand.status === 'rejeito'
 
           return (
             <div key={cand.id} className="glass-card p-6 hover:border-[#00D4FF]/20 transition-all">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#00D4FF]/10 to-[#0066FF]/10 border border-[#00D4FF]/20 flex items-center justify-center text-[#00D4FF] font-bold text-lg">
-                    {(cand.vaga as any)?.titulo?.charAt(0) || 'V'}
+                    {cand.vaga_titulo?.charAt(0) || 'V'}
                   </div>
                   <div>
-                    <h3 className="font-bold text-lg text-white">{(cand.vaga as any)?.titulo || 'Vaga'}</h3>
-                    <p className="text-sm text-gray-500">{(cand.empresa as any)?.nome}</p>
+                    <h3 className="font-bold text-lg text-white">{cand.vaga_titulo || 'Vaga'}</h3>
+                    <p className="text-sm text-gray-500">{cand.empresa_nome}</p>
                   </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <MatchScoreBadge score={cand.match_score} />
-                  <ClassificacaoBadge classificacao={cand.classificacao} />
                 </div>
               </div>
 
@@ -145,8 +150,8 @@ export default function CandidatoDashboard() {
                           </div>
                           {i < STATUS_TIMELINE.length - 1 && (
                             <div className="flex-1 h-[2px] bg-[#1e2a5e] overflow-hidden rounded-full">
-                              <div 
-                                className={cn("h-full bg-gradient-to-r from-[#00D4FF] to-[#0066FF] transition-all duration-1000 ease-out")} 
+                              <div
+                                className={cn("h-full bg-gradient-to-r from-[#00D4FF] to-[#0066FF] transition-all duration-1000 ease-out")}
                                 style={{ width: isCompleted ? '100%' : '0%' }}
                               />
                             </div>
@@ -157,26 +162,6 @@ export default function CandidatoDashboard() {
                   </div>
                 )}
               </div>
-
-              {/* DISC Profile Summary */}
-              {cand.perfil_disc && (
-                <div className="mt-10 grid grid-cols-1 lg:grid-cols-2 gap-8 items-center border-t border-white/[0.05] pt-6">
-                  <div className="space-y-4">
-                    <div className="flex items-center gap-2 text-[#00D4FF]">
-                      <Brain className="w-4 h-4" />
-                      <span className="text-xs font-bold uppercase tracking-widest">Match Comportamental</span>
-                    </div>
-                    <DISCBars perfil={cand.perfil_disc} />
-                  </div>
-                  <div className="flex justify-center bg-white/[0.02] rounded-3xl p-4 border border-white/[0.03]">
-                    <DISCChart
-                      perfil={cand.perfil_disc}
-                      perfilIdeal={(cand.vaga as any)?.perfil_disc_ideal}
-                      size={200}
-                    />
-                  </div>
-                </div>
-              )}
             </div>
           )
         })}
