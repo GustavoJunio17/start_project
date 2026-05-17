@@ -79,17 +79,8 @@ async function handlePOST(req: NextRequest) {
     return errorResponse(mensagensErro.email_invalido, 400)
   }
 
-  if (!senha_admin) {
-    return errorResponse('Senha é obrigatória', 400)
-  }
-
-  const validacaoSenha = validarSenha(senha_admin)
-  if (!validacaoSenha.valida) {
-    return errorResponse(`Senha fraca: ${validacaoSenha.erros.join(', ')}`, 400)
-  }
-
   // ==========================================
-  // VERIFICAR DUPLICATAS
+  // VERIFICAR CNPJ DUPLICADO
   // ==========================================
 
   const cnpjExistente = await pool.query('SELECT id FROM empresas WHERE cnpj = $1', [cnpjLimpo])
@@ -97,18 +88,35 @@ async function handlePOST(req: NextRequest) {
     return errorResponse(mensagensErro.cnpj_duplicado, 400)
   }
 
-  const emailExistente = await pool.query('SELECT id FROM users WHERE email = $1', [
-    email_admin,
-  ])
-  if (emailExistente.rows.length > 0) {
-    return errorResponse(mensagensErro.email_ja_existe, 400)
+  // ==========================================
+  // LOOKUP DO USUÁRIO ADMIN
+  // ==========================================
+
+  const { rows: usuariosExistentes } = await pool.query(
+    'SELECT id, email, nome_completo, role FROM users WHERE email = $1 AND ativo = true',
+    [email_admin],
+  )
+
+  const usuarioJaExiste = usuariosExistentes.length > 0
+  let usuarioAdminExistente = usuariosExistentes[0] ?? null
+
+  // Se o usuário não existe, senha_admin é obrigatória para criá-lo
+  if (!usuarioJaExiste) {
+    if (!senha_admin) {
+      return errorResponse(
+        'Usuário não encontrado. Informe uma senha para criar a conta do administrador.',
+        400,
+      )
+    }
+    const validacaoSenha = validarSenha(senha_admin)
+    if (!validacaoSenha.valida) {
+      return errorResponse(`Senha fraca: ${validacaoSenha.erros.join(', ')}`, 400)
+    }
   }
 
   // ==========================================
-  // CRIAR EMPRESA + ADMIN (transação atômica)
+  // CRIAR EMPRESA + VINCULAR ADMIN (transação atômica)
   // ==========================================
-
-  const senhaHash = await bcrypt.hash(senha_admin, 10)
 
   const permissoesAdmin = {
     vagas: { ver: true, criar: true, editar: true, excluir: true, convidar: false },
@@ -135,23 +143,41 @@ async function handlePOST(req: NextRequest) {
     )
     empresa = empresaRows[0]
 
-    const { rows: usuarioRows } = await client.query(
-      `INSERT INTO users (email, password_hash, nome_completo, role, empresa_id, empresa_nome, permissoes, ativo, criado_por)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-       RETURNING id, email, nome_completo, role, empresa_id`,
-      [
-        email_admin,
-        senhaHash,
-        nome || email_admin.split('@')[0],
-        'admin',
-        empresa.id,
-        nome,
-        JSON.stringify(permissoesAdmin),
-        true,
-        user.id,
-      ],
-    )
-    usuarioAdmin = usuarioRows[0]
+    if (usuarioJaExiste) {
+      // Vincula usuário existente à nova empresa
+      await client.query(
+        `INSERT INTO user_empresas (user_id, empresa_id, role)
+         VALUES ($1, $2, 'admin')
+         ON CONFLICT (user_id, empresa_id) DO UPDATE SET ativo = true`,
+        [usuarioAdminExistente.id, empresa.id],
+      )
+      usuarioAdmin = usuarioAdminExistente
+    } else {
+      // Cria novo usuário e já vincula
+      const senhaHash = await bcrypt.hash(senha_admin, 10)
+      const { rows: usuarioRows } = await client.query(
+        `INSERT INTO users (email, password_hash, nome_completo, role, empresa_id, empresa_nome, permissoes, ativo, criado_por)
+         VALUES ($1, $2, $3, 'admin', $4, $5, $6, true, $7)
+         RETURNING id, email, nome_completo, role, empresa_id`,
+        [
+          email_admin,
+          senhaHash,
+          email_admin.split('@')[0],
+          empresa.id,
+          nome,
+          JSON.stringify(permissoesAdmin),
+          user.id,
+        ],
+      )
+      usuarioAdmin = usuarioRows[0]
+
+      await client.query(
+        `INSERT INTO user_empresas (user_id, empresa_id, role)
+         VALUES ($1, $2, 'admin')
+         ON CONFLICT DO NOTHING`,
+        [usuarioAdmin.id, empresa.id],
+      )
+    }
 
     // Create default DISC test template for the company
     discTestResult = await createDefaultDiscTest(client, empresa.id as string)
@@ -169,6 +195,10 @@ async function handlePOST(req: NextRequest) {
   // RESPOSTA
   // ==========================================
 
+  const mensagem = usuarioJaExiste
+    ? `Empresa criada e vinculada ao usuário ${email_admin}. Um teste DISC padrão foi criado.`
+    : 'Empresa criada com sucesso! Um teste DISC padrão foi criado. O usuário admin já pode fazer login.'
+
   return successResponse(
     {
       empresa: {
@@ -184,6 +214,7 @@ async function handlePOST(req: NextRequest) {
         id: usuarioAdmin.id,
         email: usuarioAdmin.email,
         role: usuarioAdmin.role,
+        criado: !usuarioJaExiste,
       },
       teste_disc: discTestResult
         ? {
@@ -192,8 +223,7 @@ async function handlePOST(req: NextRequest) {
             questoes: discTestResult.questionsCount,
           }
         : null,
-      mensagem:
-        'Empresa criada com sucesso! Um teste DISC padrão foi criado e já está disponível para uso. O usuário admin já pode fazer login com as credenciais fornecidas.',
+      mensagem,
     },
     201,
   )

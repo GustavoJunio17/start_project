@@ -45,7 +45,38 @@ export async function POST(request: NextRequest) {
   // Update ultimo_login
   await pool.query('UPDATE users SET ultimo_login = now() WHERE id = $1', [user.id])
 
-  const token = signToken({ userId: user.id, email: user.email, role: user.role })
+  // Busca empresas vinculadas ao usuário (roles de empresa)
+  const { rows: empresasVinculadas } = await pool.query(
+    `SELECT ue.empresa_id, e.nome, e.logo_url, e.segmento, e.plano
+     FROM user_empresas ue
+     JOIN empresas e ON e.id = ue.empresa_id
+     WHERE ue.user_id = $1 AND ue.ativo = true AND e.status = 'ativa'
+     ORDER BY e.nome`,
+    [user.id],
+  )
+
+  // Usuário com múltiplas empresas: devolve lista para o frontend selecionar
+  if (empresasVinculadas.length > 1) {
+    // JWT temporário sem empresa_id — só valida a identidade
+    const tokenTemp = signToken({ userId: user.id, email: user.email, role: user.role })
+    const response = NextResponse.json({
+      success: true,
+      requiresEmpresaSelection: true,
+      empresas: empresasVinculadas,
+      data: {
+        id: user.id,
+        email: user.email,
+        nome_completo: user.nome_completo,
+        role: user.role,
+      },
+    })
+    response.cookies.set(AUTH_COOKIE, tokenTemp, COOKIE_OPTIONS)
+    return response
+  }
+
+  // Empresa única: auto-seleciona
+  const empresaId = empresasVinculadas[0]?.empresa_id ?? user.empresa_id ?? null
+  const token = signToken({ userId: user.id, email: user.email, role: user.role, empresa_id: empresaId ?? undefined })
 
   const response = NextResponse.json({
     success: true,
@@ -54,7 +85,7 @@ export async function POST(request: NextRequest) {
       email: user.email,
       nome_completo: user.nome_completo,
       role: user.role,
-      empresa_id: user.empresa_id,
+      empresa_id: empresaId,
     },
   })
 

@@ -3,7 +3,7 @@
 import { Suspense, useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { Zap, AlertCircle, Eye, EyeOff } from 'lucide-react'
+import { Zap, AlertCircle, Eye, EyeOff, Building2, ChevronRight } from 'lucide-react'
 import LandingHeader from '@/components/landing/LandingHeader'
 import { getHomePath } from '@/hooks/useAuth'
 
@@ -19,12 +19,34 @@ export default function LoginPage() {
   )
 }
 
+interface EmpresaOpcao {
+  empresa_id: string
+  nome: string
+  logo_url: string | null
+  segmento: string
+  plano: string
+}
+
+interface LoginData {
+  id: string
+  email: string
+  nome_completo: string
+  role: string
+}
+
 function LoginForm() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+
+  // Seleção de empresa
+  const [step, setStep] = useState<'login' | 'select-empresa'>('login')
+  const [empresas, setEmpresas] = useState<EmpresaOpcao[]>([])
+  const [loginData, setLoginData] = useState<LoginData | null>(null)
+  const [selecionando, setSelecionando] = useState(false)
+
   const searchParams = useSearchParams()
   const redirectTo = searchParams.get('redirect')
 
@@ -54,6 +76,14 @@ function LoginForm() {
 
       const data = await res.json()
 
+      if (data.requiresEmpresaSelection) {
+        setEmpresas(data.empresas)
+        setLoginData(data.data)
+        setStep('select-empresa')
+        setLoading(false)
+        return
+      }
+
       const safeRedirect =
         redirectTo && redirectTo.startsWith('/') && !redirectTo.startsWith('//')
           ? redirectTo
@@ -67,9 +97,110 @@ function LoginForm() {
     }
   }
 
+  async function handleSelectEmpresa(empresa_id: string) {
+    setSelecionando(true)
+    setError('')
+
+    try {
+      const res = await fetch('/api/auth/select-empresa', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ empresa_id }),
+        credentials: 'include',
+      })
+
+      if (!res.ok) {
+        const data = await res.json()
+        setError(data.error || 'Erro ao selecionar empresa')
+        setSelecionando(false)
+        return
+      }
+
+      const safeRedirect =
+        redirectTo && redirectTo.startsWith('/') && !redirectTo.startsWith('//')
+          ? redirectTo
+          : null
+
+      const destination = safeRedirect || (loginData?.role ? getHomePath(loginData.role as Parameters<typeof getHomePath>[0]) : '/redirect')
+      window.location.href = destination
+    } catch {
+      setError('Erro de conexão')
+      setSelecionando(false)
+    }
+  }
+
   const registerHref = redirectTo
     ? `/auth/register?redirect=${encodeURIComponent(redirectTo)}`
     : '/auth/register'
+
+  if (step === 'select-empresa') {
+    return (
+      <div className="min-h-screen bg-[#0A0E27] flex flex-col">
+        <LandingHeader />
+
+        <main className="flex-1 flex items-center justify-center px-4 pt-32 pb-12">
+          <div className="w-full max-w-md">
+            <div className="text-center mb-8">
+              <div className="inline-flex items-center justify-center gap-2.5 mb-5">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#00D4FF] to-[#0066FF] flex items-center justify-center shadow-lg shadow-[#00D4FF]/20">
+                  <Zap size={18} className="text-white" />
+                </div>
+                <span className="text-xl font-bold text-white">START <span className="text-[#00D4FF]">PRO</span></span>
+              </div>
+              <h1 className="text-2xl font-bold text-white">Selecione a empresa</h1>
+              <p className="text-gray-400 text-sm mt-2">
+                Olá, <span className="text-white font-medium">{loginData?.nome_completo}</span>. Qual empresa deseja gerenciar?
+              </p>
+            </div>
+
+            <div className="bg-[#111633] border border-[#1e2a5e] rounded-2xl p-4 space-y-2">
+              {error && (
+                <div className="flex items-start gap-2.5 p-3.5 bg-red-500/10 border border-red-500/20 rounded-lg text-red-400 text-sm mb-2">
+                  <AlertCircle size={15} className="shrink-0 mt-0.5" />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              {empresas.map((emp) => (
+                <button
+                  key={emp.empresa_id}
+                  onClick={() => handleSelectEmpresa(emp.empresa_id)}
+                  disabled={selecionando}
+                  className="w-full flex items-center gap-4 p-4 bg-[#0A0E27] border border-[#1e2a5e] rounded-xl hover:border-[#00D4FF]/50 hover:bg-[#00D4FF]/5 transition-all group disabled:opacity-60 disabled:cursor-not-allowed text-left"
+                >
+                  <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-[#1e2a5e] to-[#0A0E27] border border-[#1e2a5e] flex items-center justify-center shrink-0">
+                    {emp.logo_url ? (
+                      <img src={emp.logo_url} alt={emp.nome} className="w-8 h-8 object-contain rounded" />
+                    ) : (
+                      <Building2 size={18} className="text-[#00D4FF]" />
+                    )}
+                  </div>
+
+                  <div className="flex-1 min-w-0">
+                    <div className="text-white font-medium text-sm truncate">{emp.nome}</div>
+                    <div className="text-gray-500 text-xs mt-0.5">
+                      {emp.segmento} · Plano {emp.plano}
+                    </div>
+                  </div>
+
+                  <ChevronRight size={16} className="text-gray-600 group-hover:text-[#00D4FF] transition-colors shrink-0" />
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-4 text-center">
+              <button
+                onClick={() => { setStep('login'); setError('') }}
+                className="text-sm text-gray-500 hover:text-gray-300 transition-colors"
+              >
+                ← Voltar ao login
+              </button>
+            </div>
+          </div>
+        </main>
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen bg-[#0A0E27] flex flex-col">

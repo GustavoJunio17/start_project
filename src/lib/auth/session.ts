@@ -22,9 +22,20 @@ export async function getServerUser() {
       return null
     }
 
+    // Se o JWT carrega empresa_id (selecionada na sessão), usa ela; senão cai no campo do usuário
+    const jwtEmpresaId = payload.empresa_id ?? null
+
     const { rows } = await pool.query(
-      'SELECT id, email, nome_completo, role, empresa_id, empresa_nome, permissoes, avatar_url, telefone, tema_preferido, ativo, perfil_completo, created_at, updated_at, ultimo_login FROM users WHERE id = $1 AND ativo = true',
-      [payload.userId],
+      `SELECT
+         u.id, u.email, u.nome_completo, u.role,
+         COALESCE($2::uuid, u.empresa_id) AS empresa_id,
+         COALESCE(e.nome, u.empresa_nome)  AS empresa_nome,
+         u.permissoes, u.avatar_url, u.telefone, u.tema_preferido,
+         u.ativo, u.perfil_completo, u.created_at, u.updated_at, u.ultimo_login
+       FROM users u
+       LEFT JOIN empresas e ON e.id = COALESCE($2::uuid, u.empresa_id)
+       WHERE u.id = $1 AND u.ativo = true`,
+      [payload.userId, jwtEmpresaId],
     )
 
     return rows[0] ?? null

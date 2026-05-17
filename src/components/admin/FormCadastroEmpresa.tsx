@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { useAuth } from '@/hooks/useAuth'
 import {
   validarCNPJ,
@@ -13,6 +13,14 @@ import {
 import { maskPhone, maskCNPJ } from '@/lib/utils/masks'
 import { PasswordStrength } from '@/components/ui/PasswordStrength'
 import { useRouter } from 'next/navigation'
+import { CheckCircle, UserCheck, UserPlus, Loader2 } from 'lucide-react'
+
+interface UsuarioEncontrado {
+  id: string
+  nome: string
+  email: string
+  role: string
+}
 
 export function FormCadastroEmpresa() {
   const router = useRouter()
@@ -45,7 +53,12 @@ export function FormCadastroEmpresa() {
 
   const [errosValidacao, setErrosValidacao] = useState<Record<string, string>>({})
 
-  // Verificar se é super_admin ou super_gestor
+  // Estado de verificação de email
+  const [verificandoEmail, setVerificandoEmail] = useState(false)
+  const [usuarioEncontrado, setUsuarioEncontrado] = useState<UsuarioEncontrado | null>(null)
+  const [emailVerificado, setEmailVerificado] = useState(false)
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
   if (!user || (user.role !== 'super_admin' && user.role !== 'super_gestor')) {
     return (
       <div className="p-4 bg-red-50 border border-red-200 rounded text-red-800">
@@ -70,6 +83,36 @@ export function FormCadastroEmpresa() {
         return novo
       })
     }
+
+    // Ao mudar o email, reseta o estado de verificação e agenda debounce
+    if (name === 'email_admin') {
+      setUsuarioEncontrado(null)
+      setEmailVerificado(false)
+      setFormData((prev) => ({ ...prev, senha_admin: '', email_admin: value }))
+
+      if (debounceRef.current) clearTimeout(debounceRef.current)
+
+      if (value && validarEmail(value)) {
+        debounceRef.current = setTimeout(() => verificarEmail(value), 600)
+      }
+    }
+  }
+
+  async function verificarEmail(email: string) {
+    setVerificandoEmail(true)
+    try {
+      const res = await fetch(
+        `/api/admin/verificar-email?email=${encodeURIComponent(email)}`,
+        { credentials: 'include' },
+      )
+      const data = await res.json()
+      setUsuarioEncontrado(data.existe ? data.usuario : null)
+      setEmailVerificado(true)
+    } catch {
+      setEmailVerificado(false)
+    } finally {
+      setVerificandoEmail(false)
+    }
   }
 
   function validar(): boolean {
@@ -91,12 +134,15 @@ export function FormCadastroEmpresa() {
       novosErros.email_admin = 'Email inválido'
     }
 
-    if (!formData.senha_admin) {
-      novosErros.senha_admin = 'Senha é obrigatória'
-    } else {
-      const validacao = validarSenha(formData.senha_admin)
-      if (!validacao.valida) {
-        novosErros.senha_admin = validacao.erros[0]
+    // Senha só é obrigatória se o usuário não existe
+    if (!usuarioEncontrado) {
+      if (!formData.senha_admin) {
+        novosErros.senha_admin = 'Senha é obrigatória para criar uma nova conta'
+      } else {
+        const validacao = validarSenha(formData.senha_admin)
+        if (!validacao.valida) {
+          novosErros.senha_admin = validacao.erros[0]
+        }
       }
     }
 
@@ -118,21 +164,26 @@ export function FormCadastroEmpresa() {
     setErro(null)
     setSucesso(null)
 
-    if (!validar()) {
-      return
-    }
+    if (!validar()) return
 
     setLoading(true)
 
     try {
+      const payload: Record<string, string> = {
+        ...formData,
+        cnpj: formData.cnpj.replace(/\D/g, ''),
+        telefone: formData.telefone.replace(/\D/g, ''),
+      }
+
+      // Não envia senha se o usuário já existe
+      if (usuarioEncontrado) {
+        delete payload.senha_admin
+      }
+
       const response = await fetch('/api/admin/empresas', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...formData,
-          cnpj: formData.cnpj.replace(/\D/g, ''),
-          telefone: formData.telefone.replace(/\D/g, ''),
-        }),
+        body: JSON.stringify(payload),
       })
 
       const resultado = await response.json()
@@ -142,22 +193,25 @@ export function FormCadastroEmpresa() {
         return
       }
 
-      setSucesso(`Empresa "${resultado.data.empresa.nome}" criada com sucesso!`)
+      setSucesso(resultado.data?.mensagem ?? `Empresa "${resultado.data.empresa.nome}" criada com sucesso!`)
 
-      // Limpar campos após criação bem sucedida
       setFormData(initialFormState)
       setErrosValidacao({})
+      setUsuarioEncontrado(null)
+      setEmailVerificado(false)
 
-      // Atualiza a lista e mantém a mensagem de sucesso por um curto período
-      setTimeout(() => {
-        router.refresh()
-      }, 1200)
+      setTimeout(() => router.refresh(), 1200)
     } catch (err) {
       setErro(err instanceof Error ? err.message : 'Erro ao criar empresa')
     } finally {
       setLoading(false)
     }
   }
+
+  const inputCls = (field: string) =>
+    `w-full px-4 py-2 bg-[#111633] border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00D4FF]/50 text-white placeholder:text-gray-500 transition-colors ${
+      errosValidacao[field] ? 'border-red-500' : 'border-[#1e2a5e] focus:border-[#00D4FF]'
+    }`
 
   return (
     <div className="max-w-2xl mx-auto p-6">
@@ -168,7 +222,6 @@ export function FormCadastroEmpresa() {
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
-          {/* Alertas */}
           {erro && (
             <div className="p-4 bg-destructive/10 border border-destructive/30 rounded-lg text-destructive">
               {erro}
@@ -176,35 +229,30 @@ export function FormCadastroEmpresa() {
           )}
 
           {sucesso && (
-            <div className="p-4 bg-success/10 border border-success/30 rounded-lg text-success">
+            <div className="p-4 bg-success/10 border border-success/30 rounded-lg text-success flex items-center gap-2">
+              <CheckCircle size={16} />
               {sucesso}
             </div>
           )}
 
-          {/* Linha 1: Nome */}
+          {/* Nome */}
           <div>
-            <label className="block text-sm font-medium text-white mb-1">
-              Nome da Empresa *
-            </label>
+            <label className="block text-sm font-medium text-white mb-1">Nome da Empresa *</label>
             <input
               type="text"
               name="nome"
               value={formData.nome}
               onChange={handleChange}
               placeholder="Tech Solutions"
-              className={`w-full px-4 py-2 bg-[#111633] border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00D4FF]/50 text-white placeholder:text-gray-500 transition-colors ${
-                errosValidacao.nome ? 'border-red-500' : 'border-[#1e2a5e] focus:border-[#00D4FF]'
-              }`}
+              className={inputCls('nome')}
             />
             {errosValidacao.nome && <p className="text-destructive text-sm mt-1">{errosValidacao.nome}</p>}
           </div>
 
-          {/* Linha 2: CNPJ e Area */}
+          {/* CNPJ e Área */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-white mb-1">
-                CNPJ *
-              </label>
+              <label className="block text-sm font-medium text-white mb-1">CNPJ *</label>
               <input
                 type="text"
                 name="cnpj"
@@ -213,19 +261,13 @@ export function FormCadastroEmpresa() {
                 placeholder="00.000.000/0000-00"
                 inputMode="numeric"
                 maxLength={18}
-                className={`w-full px-4 py-2 bg-[#111633] border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00D4FF]/50 text-white placeholder:text-gray-500 transition-colors ${
-                  errosValidacao.cnpj ? 'border-red-500' : 'border-[#1e2a5e] focus:border-[#00D4FF]'
-                }`}
+                className={inputCls('cnpj')}
               />
-              {errosValidacao.cnpj && (
-                <p className="text-destructive text-sm mt-1">{errosValidacao.cnpj}</p>
-              )}
+              {errosValidacao.cnpj && <p className="text-destructive text-sm mt-1">{errosValidacao.cnpj}</p>}
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-white mb-1">
-                Área de Atuação *
-              </label>
+              <label className="block text-sm font-medium text-white mb-1">Área de Atuação *</label>
               <select
                 name="area_atuacao"
                 value={formData.area_atuacao}
@@ -233,19 +275,15 @@ export function FormCadastroEmpresa() {
                 className="w-full px-4 py-2 bg-[#111633] border border-[#1e2a5e] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00D4FF]/50 focus:border-[#00D4FF] text-white transition-colors"
               >
                 {areasAtuacao.map((area) => (
-                  <option key={area} value={area}>
-                    {area}
-                  </option>
+                  <option key={area} value={area}>{area}</option>
                 ))}
               </select>
             </div>
           </div>
 
-          {/* Linha 3: Plano */}
+          {/* Plano */}
           <div>
-            <label className="block text-sm font-medium text-white mb-2">
-              Plano *
-            </label>
+            <label className="block text-sm font-medium text-white mb-2">Plano *</label>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {['starter', 'profissional', 'enterprise'].map((plano) => (
                 <label key={plano} className="relative">
@@ -264,9 +302,7 @@ export function FormCadastroEmpresa() {
                         : 'border-[#1e2a5e] hover:border-[#00D4FF]/50 bg-[#111633]'
                     }`}
                   >
-                    <div className="font-semibold text-white">
-                      {planosInfo[plano].nome}
-                    </div>
+                    <div className="font-semibold text-white">{planosInfo[plano].nome}</div>
                     <div className="text-sm text-gray-400 mt-1">
                       R$ {planosInfo[plano].preco === 0 ? 'Customizado' : planosInfo[plano].preco}/mês
                     </div>
@@ -280,51 +316,79 @@ export function FormCadastroEmpresa() {
             </div>
           </div>
 
-          {/* Linha 4: Email Admin */}
+          {/* Email Admin */}
           <div>
             <label className="block text-sm font-medium text-white mb-1">
               Email do Administrador *
             </label>
-            <input
-              type="email"
-              name="email_admin"
-              value={formData.email_admin}
-              onChange={handleChange}
-              placeholder="admin@empresa.com"
-              className={`w-full px-4 py-2 bg-[#111633] border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00D4FF]/50 text-white placeholder:text-gray-500 transition-colors ${
-                errosValidacao.email_admin ? 'border-red-500' : 'border-[#1e2a5e] focus:border-[#00D4FF]'
-              }`}
-            />
+            <div className="relative">
+              <input
+                type="email"
+                name="email_admin"
+                value={formData.email_admin}
+                onChange={handleChange}
+                placeholder="admin@empresa.com"
+                className={inputCls('email_admin')}
+              />
+              {verificandoEmail && (
+                <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                  <Loader2 size={15} className="animate-spin text-gray-400" />
+                </div>
+              )}
+            </div>
+
+            {/* Feedback de verificação */}
+            {emailVerificado && !verificandoEmail && (
+              <div
+                className={`mt-2 flex items-center gap-2 text-sm px-3 py-2 rounded-lg ${
+                  usuarioEncontrado
+                    ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-400'
+                    : 'bg-blue-500/10 border border-blue-500/20 text-blue-400'
+                }`}
+              >
+                {usuarioEncontrado ? (
+                  <>
+                    <UserCheck size={15} />
+                    <span>
+                      Usuário encontrado: <strong>{usuarioEncontrado.nome}</strong> — será vinculado a esta empresa
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <UserPlus size={15} />
+                    <span>Nenhuma conta com este email. Uma nova conta será criada.</span>
+                  </>
+                )}
+              </div>
+            )}
+
             {errosValidacao.email_admin && (
               <p className="text-destructive text-sm mt-1">{errosValidacao.email_admin}</p>
             )}
-            <p className="text-gray-400 text-xs mt-1">
-              Este será o login inicial do administrador
-            </p>
           </div>
 
-          {/* Linha 5: Senha */}
-          <div>
-            <label className="block text-sm font-medium text-white mb-1">
-              Senha *
-            </label>
-            <input
-              type="password"
-              name="senha_admin"
-              value={formData.senha_admin}
-              onChange={handleChange}
-              placeholder="Mínimo 8 caracteres"
-              className={`w-full px-4 py-2 bg-[#111633] border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00D4FF]/50 text-white placeholder:text-gray-500 transition-colors ${
-                errosValidacao.senha_admin ? 'border-red-500' : 'border-[#1e2a5e] focus:border-[#00D4FF]'
-              }`}
-            />
-            {errosValidacao.senha_admin && (
-              <p className="text-destructive text-sm mt-1">{errosValidacao.senha_admin}</p>
-            )}
-            <PasswordStrength password={formData.senha_admin} />
-          </div>
+          {/* Senha — só exibe se o usuário não existe */}
+          {!usuarioEncontrado && (
+            <div>
+              <label className="block text-sm font-medium text-white mb-1">
+                Senha {emailVerificado ? '*' : '(necessária se a conta não existir)'}
+              </label>
+              <input
+                type="password"
+                name="senha_admin"
+                value={formData.senha_admin}
+                onChange={handleChange}
+                placeholder="Mínimo 8 caracteres"
+                className={inputCls('senha_admin')}
+              />
+              {errosValidacao.senha_admin && (
+                <p className="text-destructive text-sm mt-1">{errosValidacao.senha_admin}</p>
+              )}
+              <PasswordStrength password={formData.senha_admin} />
+            </div>
+          )}
 
-          {/* Linha 6: Email de Contato */}
+          {/* Email de Contato */}
           <div>
             <label className="block text-sm font-medium text-white mb-1">
               Email de Contato (opcional)
@@ -335,16 +399,14 @@ export function FormCadastroEmpresa() {
               value={formData.email_contato}
               onChange={handleChange}
               placeholder="contato@empresa.com"
-              className={`w-full px-4 py-2 bg-[#111633] border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00D4FF]/50 text-white placeholder:text-gray-500 transition-colors ${
-                errosValidacao.email_contato ? 'border-red-500' : 'border-[#1e2a5e] focus:border-[#00D4FF]'
-              }`}
+              className={inputCls('email_contato')}
             />
             {errosValidacao.email_contato && (
               <p className="text-destructive text-sm mt-1">{errosValidacao.email_contato}</p>
             )}
           </div>
 
-          {/* Linha 7: Telefone */}
+          {/* Telefone */}
           <div>
             <label className="block text-sm font-medium text-white mb-1">
               Telefone (opcional)
@@ -356,9 +418,7 @@ export function FormCadastroEmpresa() {
               onChange={handleChange}
               placeholder="(11) 99999-9999"
               inputMode="numeric"
-              className={`w-full px-4 py-2 bg-[#111633] border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00D4FF]/50 text-white placeholder:text-gray-500 transition-colors ${
-                errosValidacao.telefone ? 'border-red-500' : 'border-[#1e2a5e] focus:border-[#00D4FF]'
-              }`}
+              className={inputCls('telefone')}
             />
             {errosValidacao.telefone && (
               <p className="text-destructive text-sm mt-1">{errosValidacao.telefone}</p>
@@ -385,7 +445,7 @@ export function FormCadastroEmpresa() {
         </form>
       </div>
 
-      {/* Preview do plano selecionado (aparece apenas onde o usuário seleciona) */}
+      {/* Preview do plano */}
       <div className="mt-8">
         <h2 className="text-lg font-semibold text-white mb-4">Detalhes do Plano Selecionado</h2>
         <div className="bg-[#0A0E27] rounded-lg border border-[#1e2a5e] p-6">
@@ -394,7 +454,12 @@ export function FormCadastroEmpresa() {
               <h3 className="font-bold text-2xl text-white">{planosInfo[formData.plano].nome}</h3>
               <p className="text-sm text-gray-400 mt-2">{planosInfo[formData.plano].descricao}</p>
               <div className="text-sm text-gray-400 mt-3">
-                <div>Preço: <span className="font-medium text-white">R$ {planosInfo[formData.plano].preco === 0 ? 'Customizado' : planosInfo[formData.plano].preco}/mês</span></div>
+                <div>
+                  Preço:{' '}
+                  <span className="font-medium text-white">
+                    R$ {planosInfo[formData.plano].preco === 0 ? 'Customizado' : planosInfo[formData.plano].preco}/mês
+                  </span>
+                </div>
                 <div className="mt-2">Limites:</div>
                 <ul className="mt-2 space-y-1 text-sm">
                   <li>✓ {planosInfo[formData.plano].vagas_limite} vagas</li>

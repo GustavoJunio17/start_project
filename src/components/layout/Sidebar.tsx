@@ -26,12 +26,22 @@ import {
   FileText,
   LogOut,
   ChevronLeft,
+  ChevronDown,
   Menu,
   Layers,
   AlertCircle,
+  Check,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
+
+interface EmpresaOpcao {
+  empresa_id: string
+  nome: string
+  logo_url: string | null
+  segmento: string
+  plano: string
+}
 
 interface NavItem {
   label: string
@@ -97,6 +107,52 @@ export function Sidebar() {
   const pathname = usePathname()
   const [collapsed, setCollapsed] = useState(false)
 
+  // Empresa switcher
+  const [empresas, setEmpresas] = useState<EmpresaOpcao[]>([])
+  const [switcherOpen, setSwitcherOpen] = useState(false)
+  const [trocando, setTrocando] = useState(false)
+  const switcherRef = useRef<HTMLDivElement>(null)
+
+  const showSwitcher = user?.role === 'admin' || user?.role === 'gestor_rh'
+
+  useEffect(() => {
+    if (!showSwitcher) return
+    fetch('/api/auth/minhas-empresas', { credentials: 'include' })
+      .then((r) => r.json())
+      .then((d) => { if (d.success) setEmpresas(d.data) })
+      .catch(() => {})
+  }, [showSwitcher])
+
+  useEffect(() => {
+    if (!switcherOpen) return
+    function handleClick(e: MouseEvent) {
+      if (switcherRef.current && !switcherRef.current.contains(e.target as Node)) {
+        setSwitcherOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClick)
+    return () => document.removeEventListener('mousedown', handleClick)
+  }, [switcherOpen])
+
+  async function handleSwitchEmpresa(empresa_id: string) {
+    if (empresa_id === user?.empresa_id || trocando) return
+    setTrocando(true)
+    setSwitcherOpen(false)
+    try {
+      const res = await fetch('/api/auth/select-empresa', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ empresa_id }),
+        credentials: 'include',
+      })
+      if (res.ok) {
+        window.location.href = '/empresa/dashboard'
+      }
+    } finally {
+      setTrocando(false)
+    }
+  }
+
   if (!user) return null
 
   const items = NAV_ITEMS[user.role] || []
@@ -159,8 +215,56 @@ export function Sidebar() {
           <div className="px-4 py-3 border-b border-[#1e2a5e]">
             <p className="text-sm font-medium text-white truncate">{user.nome_completo}</p>
             <p className="text-xs text-gray-400 truncate">{user.role.replace('_', ' ').toUpperCase()}</p>
-            {user.empresa_nome && (
-              <p className="text-xs text-[#00D4FF] truncate">{user.empresa_nome}</p>
+
+            {/* Empresa switcher */}
+            {user.empresa_nome && showSwitcher && empresas.length > 1 ? (
+              <div ref={switcherRef} className="relative mt-1">
+                <button
+                  onClick={() => setSwitcherOpen((v) => !v)}
+                  disabled={trocando}
+                  className="flex items-center gap-1 text-xs text-[#00D4FF] hover:text-[#00D4FF]/80 transition-colors max-w-full disabled:opacity-60"
+                >
+                  <span className="truncate">{user.empresa_nome}</span>
+                  <ChevronDown
+                    size={11}
+                    className={cn('shrink-0 transition-transform', switcherOpen && 'rotate-180')}
+                  />
+                </button>
+
+                {switcherOpen && (
+                  <div className="absolute left-0 top-full mt-1 w-52 bg-[#111633] border border-[#1e2a5e] rounded-xl shadow-xl z-50 overflow-hidden">
+                    <div className="px-3 py-2 border-b border-[#1e2a5e]">
+                      <p className="text-[10px] text-gray-500 uppercase tracking-wide font-medium">Trocar empresa</p>
+                    </div>
+                    <ul className="py-1">
+                      {empresas.map((emp) => {
+                        const isAtiva = emp.empresa_id === user.empresa_id
+                        return (
+                          <li key={emp.empresa_id}>
+                            <button
+                              onClick={() => handleSwitchEmpresa(emp.empresa_id)}
+                              className={cn(
+                                'flex items-center gap-2.5 w-full px-3 py-2.5 text-xs text-left transition-colors',
+                                isAtiva
+                                  ? 'text-[#00D4FF] bg-[#00D4FF]/8'
+                                  : 'text-gray-300 hover:bg-[#1e2a5e]/60 hover:text-white',
+                              )}
+                            >
+                              <Building2 size={13} className="shrink-0 opacity-60" />
+                              <span className="truncate flex-1">{emp.nome}</span>
+                              {isAtiva && <Check size={11} className="shrink-0 text-[#00D4FF]" />}
+                            </button>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            ) : (
+              user.empresa_nome && (
+                <p className="text-xs text-[#00D4FF] truncate mt-1">{user.empresa_nome}</p>
+              )
             )}
           </div>
         )}
