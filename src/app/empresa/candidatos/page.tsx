@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Pagination } from '@/components/ui/pagination'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Search, Download, CheckCircle, ThumbsDown, Star, MoreVertical, X, Link2, Copy, Eye, EyeOff, RefreshCw, UserCheck, Calendar, StickyNote, MessageSquare, Briefcase, History, RotateCcw } from 'lucide-react'
+import { Search, Download, CheckCircle, ThumbsDown, Star, MoreVertical, X, Link2, Copy, Eye, EyeOff, RefreshCw, UserCheck, Calendar, StickyNote, MessageSquare, Briefcase, History, RotateCcw, UserPlus } from 'lucide-react'
 import { Label } from '@/components/ui/label'
 import { toast } from 'sonner'
 import { ClassificacaoBadge, MatchScoreBadge } from '@/components/ranking/ClassificacaoBadge'
@@ -130,6 +130,61 @@ export default function CandidatosPage() {
   // Filtros adicionais (Banco de Talentos)
   const [filterDisc, setFilterDisc] = useState<'todos' | 'D' | 'I' | 'S' | 'C'>('todos')
   const [filterCargo, setFilterCargo] = useState('')
+
+  // Modal de cadastro manual
+  const [isManualModalOpen, setIsManualModalOpen] = useState(false)
+  const [vagasDisponiveis, setVagasDisponiveis] = useState<{ id: string; titulo: string }[]>([])
+  const [manualForm, setManualForm] = useState({ nome: '', email: '', telefone: '', vaga_id: '', linkedin: '', pretensao_salarial: '', mensagem: '' })
+  const [manualCurriculo, setManualCurriculo] = useState<File | null>(null)
+  const [manualLoading, setManualLoading] = useState(false)
+
+  const handleOpenManualModal = async () => {
+    setManualForm({ nome: '', email: '', telefone: '', vaga_id: '', linkedin: '', pretensao_salarial: '', mensagem: '' })
+    setManualCurriculo(null)
+    if (vagasDisponiveis.length === 0) {
+      const res = await fetch('/api/empresa/vagas')
+      if (res.ok) {
+        const data = await res.json()
+        setVagasDisponiveis(Array.isArray(data) ? data.map((v: any) => ({ id: v.id, titulo: v.titulo })) : [])
+      }
+    }
+    setIsManualModalOpen(true)
+  }
+
+  const handleSubmitManual = async () => {
+    if (!manualForm.nome.trim() || !manualForm.email.trim() || !manualForm.telefone.trim() || !manualForm.vaga_id) {
+      toast.error('Preencha nome, email, telefone e vaga')
+      return
+    }
+    setManualLoading(true)
+    try {
+      const fd = new FormData()
+      fd.append('nome', manualForm.nome.trim())
+      fd.append('email', manualForm.email.trim())
+      fd.append('telefone', manualForm.telefone.trim())
+      fd.append('vaga_id', manualForm.vaga_id)
+      if (manualForm.linkedin) fd.append('linkedin', manualForm.linkedin)
+      if (manualForm.pretensao_salarial) fd.append('pretensao_salarial', manualForm.pretensao_salarial)
+      if (manualForm.mensagem) fd.append('mensagem', manualForm.mensagem)
+      if (manualCurriculo) fd.append('curriculo', manualCurriculo)
+
+      const res = await fetch('/api/candidaturas/manual', {
+        method: 'POST',
+        body: fd,
+      })
+      if (res.ok) {
+        toast.success('Candidato cadastrado com sucesso!')
+        setIsManualModalOpen(false)
+        const updated = await fetch('/api/candidaturas/empresa').then(r => r.json())
+        if (Array.isArray(updated)) setCandidaturas(updated)
+      } else {
+        const err = await res.json()
+        toast.error(err.error || 'Erro ao cadastrar candidato')
+      }
+    } finally {
+      setManualLoading(false)
+    }
+  }
 
   const verId = searchParams.get('ver')
 
@@ -483,6 +538,14 @@ export default function CandidatosPage() {
         </div>
 
         <div className="flex gap-3 items-end">
+          <Button
+            onClick={handleOpenManualModal}
+            className="bg-gradient-to-r from-[#00D4FF] to-[#0066FF] hover:opacity-90 h-10 gap-2"
+          >
+            <UserPlus className="w-4 h-4" />
+            Cadastrar Manualmente
+          </Button>
+
           <div className="w-64">
             <Label className="text-xs font-semibold text-muted-foreground mb-2 block">Buscar</Label>
             <div className="relative">
@@ -1881,6 +1944,154 @@ export default function CandidatosPage() {
         email={historicoTarget?.email}
         candidatoNome={historicoTarget?.nome}
       />
+
+      {/* Modal de Cadastro Manual */}
+      <Dialog open={isManualModalOpen} onOpenChange={setIsManualModalOpen}>
+        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-xl">
+              <UserPlus className="w-5 h-5 text-[#00D4FF]" />
+              Cadastrar Candidato Manualmente
+            </DialogTitle>
+            <DialogDescription>
+              Para currículos físicos ou indicações. O candidato ficará como Pendente.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="col-span-2">
+                <Label className="text-xs font-semibold mb-2 block">
+                  Nome completo <span className="text-red-400">*</span>
+                </Label>
+                <Input
+                  value={manualForm.nome}
+                  onChange={e => setManualForm(f => ({ ...f, nome: e.target.value }))}
+                  placeholder="Nome do candidato"
+                  className="bg-card border-border"
+                />
+              </div>
+
+              <div>
+                <Label className="text-xs font-semibold mb-2 block">
+                  Email <span className="text-red-400">*</span>
+                </Label>
+                <Input
+                  type="email"
+                  value={manualForm.email}
+                  onChange={e => setManualForm(f => ({ ...f, email: e.target.value }))}
+                  placeholder="email@exemplo.com"
+                  className="bg-card border-border"
+                />
+              </div>
+
+              <div>
+                <Label className="text-xs font-semibold mb-2 block">
+                  Telefone <span className="text-red-400">*</span>
+                </Label>
+                <Input
+                  value={manualForm.telefone}
+                  onChange={e => setManualForm(f => ({ ...f, telefone: e.target.value }))}
+                  placeholder="(11) 99999-9999"
+                  className="bg-card border-border"
+                />
+              </div>
+
+              <div className="col-span-2">
+                <Label className="text-xs font-semibold mb-2 block">
+                  Vaga <span className="text-red-400">*</span>
+                </Label>
+                <Select value={manualForm.vaga_id} onValueChange={val => setManualForm(f => ({ ...f, vaga_id: val || '' }))}>
+                  <SelectTrigger className="bg-card border-border h-10">
+                    <span className={manualForm.vaga_id ? 'text-foreground' : 'text-muted-foreground'}>
+                      {manualForm.vaga_id
+                        ? vagasDisponiveis.find(v => v.id === manualForm.vaga_id)?.titulo ?? 'Selecione a vaga'
+                        : 'Selecione a vaga'}
+                    </span>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {vagasDisponiveis.length === 0
+                      ? <div className="p-2 text-xs text-muted-foreground">Nenhuma vaga encontrada</div>
+                      : vagasDisponiveis.map(v => (
+                        <SelectItem key={v.id} value={v.id}>{v.titulo}</SelectItem>
+                      ))
+                    }
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label className="text-xs font-semibold mb-2 block">LinkedIn (opcional)</Label>
+                <Input
+                  value={manualForm.linkedin}
+                  onChange={e => setManualForm(f => ({ ...f, linkedin: e.target.value }))}
+                  placeholder="linkedin.com/in/..."
+                  className="bg-card border-border"
+                />
+              </div>
+
+              <div>
+                <Label className="text-xs font-semibold mb-2 block">Pretensão Salarial (opcional)</Label>
+                <Input
+                  value={manualForm.pretensao_salarial}
+                  onChange={e => setManualForm(f => ({ ...f, pretensao_salarial: e.target.value }))}
+                  placeholder="Ex: R$ 3.000"
+                  className="bg-card border-border"
+                />
+              </div>
+
+              <div className="col-span-2">
+                <Label className="text-xs font-semibold mb-2 block">Observações (opcional)</Label>
+                <textarea
+                  value={manualForm.mensagem}
+                  onChange={e => setManualForm(f => ({ ...f, mensagem: e.target.value }))}
+                  placeholder="Anotações sobre o currículo físico, indicação, etc."
+                  rows={3}
+                  className="w-full px-3 py-2 rounded-md bg-card border border-border text-sm text-foreground placeholder:text-muted-foreground resize-none focus:outline-none focus:ring-2 focus:ring-[#00D4FF]/30"
+                />
+              </div>
+
+              <div className="col-span-2">
+                <Label className="text-xs font-semibold mb-2 block">Currículo (opcional)</Label>
+                <label className="flex items-center gap-3 px-4 py-3 rounded-md bg-card border border-border border-dashed cursor-pointer hover:border-[#00D4FF]/50 transition-colors">
+                  <Download className="w-4 h-4 text-muted-foreground rotate-180 shrink-0" />
+                  <span className="text-sm text-muted-foreground truncate flex-1">
+                    {manualCurriculo ? manualCurriculo.name : 'Clique para anexar o currículo (PDF, DOC, DOCX)'}
+                  </span>
+                  {manualCurriculo && (
+                    <button
+                      type="button"
+                      onClick={e => { e.preventDefault(); setManualCurriculo(null) }}
+                      className="text-muted-foreground hover:text-red-400 shrink-0"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
+                  <input
+                    type="file"
+                    accept=".pdf,.doc,.docx"
+                    className="hidden"
+                    onChange={e => setManualCurriculo(e.target.files?.[0] ?? null)}
+                  />
+                </label>
+              </div>
+            </div>
+
+            <div className="flex gap-3 justify-end pt-2 border-t border-border">
+              <Button variant="outline" onClick={() => setIsManualModalOpen(false)}>
+                Cancelar
+              </Button>
+              <Button
+                className="bg-gradient-to-r from-[#00D4FF] to-[#0066FF] hover:opacity-90"
+                disabled={manualLoading}
+                onClick={handleSubmitManual}
+              >
+                {manualLoading ? 'Salvando...' : 'Cadastrar Candidato'}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
     </>
   )
