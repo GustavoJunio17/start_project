@@ -143,7 +143,7 @@ export function EmpresaDetailsModal({
   return (
     <>
       <Dialog open={open} onOpenChange={handleOpenChange}>
-        <DialogContent className="max-w-2xl bg-card border-border max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl bg-card border-border max-h-[90vh]">
           <DialogHeader className="flex flex-row items-center justify-between space-y-0 pb-6">
             <div>
               <DialogTitle className="flex items-center gap-2">

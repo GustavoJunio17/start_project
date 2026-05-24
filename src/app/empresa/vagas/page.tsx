@@ -6,10 +6,11 @@ import { useAuth } from '@/hooks/useAuth'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Pagination } from '@/components/ui/pagination'
 import type { Vaga, StatusVaga } from '@/types/database'
-import { Plus, Briefcase, CheckCircle, Edit, Trash, FileText, ListChecks, Zap, Award, DollarSign, Users, Calendar, Layers, Link2, Check, Search, X } from 'lucide-react'
+import { Plus, Briefcase, CheckCircle, Edit, Trash, FileText, ListChecks, Zap, Award, DollarSign, Users, Calendar, Layers, Link2, Check, Search, X, RefreshCw } from 'lucide-react'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import Link from 'next/link'
 import { toast } from 'sonner'
+import { DateInput } from '@/components/ui/DateInput'
 
 const supabase = createClient()
 
@@ -44,6 +45,9 @@ export default function VagasPage() {
   const [search, setSearch] = useState('')
   const [filterStatus, setFilterStatus] = useState<string>('todos')
   const [filterDepto, setFilterDepto] = useState<string>('todos')
+  const [showRenovarModal, setShowRenovarModal] = useState(false)
+  const [novaDataLimite, setNovaDataLimite] = useState('')
+  const [isRenovando, setIsRenovando] = useState(false)
 
   const copyLink = (e: React.MouseEvent, vagaId: string) => {
     e.stopPropagation()
@@ -102,6 +106,28 @@ export default function VagasPage() {
     setSelectedVaga(null)
     setIsDetailsOpen(false)
     loadVagas()
+  }
+
+  const handleRenovar = async () => {
+    if (!selectedVaga || !novaDataLimite) return
+    setIsRenovando(true)
+    try {
+      const res = await fetch(`/api/vagas/${selectedVaga.id}/renovar`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data_limite: novaDataLimite }),
+      })
+      if (!res.ok) throw new Error('Erro ao renovar vaga')
+      toast.success('Vaga renovada! Ela foi criada como rascunho com a nova data.')
+      setShowRenovarModal(false)
+      setIsDetailsOpen(false)
+      setNovaDataLimite('')
+      loadVagas()
+    } catch {
+      toast.error('Erro ao renovar vaga')
+    } finally {
+      setIsRenovando(false)
+    }
   }
 
   const handleStatusChange = async (vagaId: string, newStatus: StatusVaga) => {
@@ -270,16 +296,24 @@ export default function VagasPage() {
 
       {/* Modal de Detalhes */}
       <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
-        <DialogContent className="sm:max-w-[700px] max-h-[85vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-[700px] max-h-[85vh]" showCloseButton={false}>
           {selectedVaga && (
             <>
               <DialogHeader className="mb-4">
-                <div className="flex flex-col gap-3">
-                  <DialogTitle className="text-2xl">{selectedVaga?.titulo}</DialogTitle>
-                  <DialogDescription className="text-base">{selectedVaga?.categoria || 'Sem categoria'}</DialogDescription>
-                  <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold w-fit ${STATUS_COLORS[selectedVaga.status]}`}>
-                    {selectedVaga.status}
-                  </span>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex flex-col gap-3 flex-1">
+                    <DialogTitle className="text-2xl">{selectedVaga?.titulo}</DialogTitle>
+                    <DialogDescription className="text-base">{selectedVaga?.categoria || 'Sem categoria'}</DialogDescription>
+                    <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold w-fit ${STATUS_COLORS[selectedVaga.status]}`}>
+                      {selectedVaga.status}
+                    </span>
+                  </div>
+                  <button
+                    onClick={() => setIsDetailsOpen(false)}
+                    className="shrink-0 flex h-8 w-8 items-center justify-center rounded-md text-gray-400 hover:text-white hover:bg-white/10 transition-colors"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
                 </div>
               </DialogHeader>
 
@@ -473,13 +507,53 @@ export default function VagasPage() {
                         onClick={() => { handleStatusChange(selectedVaga.id, 'encerrada'); setIsDetailsOpen(false) }}>Encerrar</button>
                     </>
                   ) : (
-                    <button className="w-full flex items-center justify-center px-3 py-2 border border-[#1e2a5e] text-gray-300 rounded-lg text-sm hover:bg-[#1e2a5e]/50 hover:text-white transition-all"
-                      onClick={() => setIsDetailsOpen(false)}>Fechar</button>
+                    <>
+                      <button
+                        className="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-gradient-to-r from-[#00D4FF] to-[#0066FF] text-white rounded-lg font-semibold text-sm hover:opacity-90 transition-all"
+                        onClick={() => setShowRenovarModal(true)}
+                      >
+                        <RefreshCw className="w-4 h-4" /> Renovar Vaga
+                      </button>
+                      <button className="flex-1 flex items-center justify-center px-3 py-2 border border-[#1e2a5e] text-gray-300 rounded-lg text-sm hover:bg-[#1e2a5e]/50 hover:text-white transition-all"
+                        onClick={() => setIsDetailsOpen(false)}>Fechar</button>
+                    </>
                   )}
                 </div>
               </div>
             </>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog de Renovação de Vaga */}
+      <Dialog open={showRenovarModal} onOpenChange={setShowRenovarModal}>
+        <DialogContent className="sm:max-w-[400px]">
+          <DialogHeader>
+            <DialogTitle>Renovar Vaga</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-gray-400">
+            Uma nova vaga será criada como rascunho com todas as mesmas informações. Defina a nova data limite.
+          </p>
+          <div className="space-y-2 py-2">
+            <label className="text-xs font-medium text-gray-400">Nova Data Limite</label>
+            <DateInput value={novaDataLimite} onChange={setNovaDataLimite} />
+          </div>
+          <div className="flex gap-2 justify-end pt-2">
+            <button
+              onClick={() => { setShowRenovarModal(false); setNovaDataLimite('') }}
+              disabled={isRenovando}
+              className="px-4 py-2 border border-[#1e2a5e] text-gray-300 rounded-lg text-sm hover:bg-[#1e2a5e]/50 hover:text-white transition-all disabled:opacity-50"
+            >
+              Cancelar
+            </button>
+            <button
+              onClick={handleRenovar}
+              disabled={isRenovando || !novaDataLimite}
+              className="px-4 py-2 bg-gradient-to-r from-[#00D4FF] to-[#0066FF] text-white rounded-lg font-semibold text-sm hover:opacity-90 transition-all disabled:opacity-50"
+            >
+              {isRenovando ? 'Criando...' : 'Confirmar'}
+            </button>
+          </div>
         </DialogContent>
       </Dialog>
 

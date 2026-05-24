@@ -727,7 +727,7 @@ export default function CandidatosPage() {
 
       {/* Modal de Detalhes */}
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-2xl max-h-[90vh]">
           {selectedCandidatura && (
             <>
               <DialogHeader>
@@ -823,7 +823,7 @@ export default function CandidatosPage() {
 
       {/* Modal Candidato Avaliado (perfil DISC) */}
       <Dialog open={isCandidatoOpen} onOpenChange={setIsCandidatoOpen}>
-        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-2xl max-h-[90vh]">
           {selectedCandidatoAvaliado && (
             <>
               <DialogHeader>
@@ -883,7 +883,7 @@ export default function CandidatosPage() {
           }
         }}
       >
-        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-lg max-h-[90vh]">
           <DialogHeader>
             <DialogTitle className="text-xl">
               {showTestLink ? '✅ Link Gerado' : 'Enviar Teste'}
@@ -1003,7 +1003,7 @@ export default function CandidatosPage() {
             {testeLinksExistentes.length > 0 && (
               <div className="border-t border-border pt-4">
                 <p className="text-xs font-semibold text-muted-foreground mb-3">Links gerados anteriormente</p>
-                <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                <div className="space-y-2 max-h-48 pr-1">
                   {testeLinksExistentes.map(link => {
                     const url = `${window.location.origin}/testes/responder/${link.token}`
                     return (
@@ -1037,7 +1037,7 @@ export default function CandidatosPage() {
 
       {/* Modal de Aprovação e Cadastro como Colaborador */}
       <Dialog open={isApprovalModalOpen} onOpenChange={setIsApprovalModalOpen}>
-        <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-3xl max-h-[90vh]">
           <DialogHeader>
             <DialogTitle className="text-2xl font-bold flex items-center gap-3">
               <div className="bg-green-500/20 p-2 rounded-lg">
@@ -2000,7 +2000,7 @@ export default function CandidatosPage() {
 
       {/* Modal de Cadastro Manual */}
       <Dialog open={isManualModalOpen} onOpenChange={setIsManualModalOpen}>
-        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-lg max-h-[90vh]">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-xl">
               <UserPlus className="w-5 h-5 text-[#00D4FF]" />

@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import { createClient } from "@/lib/db/client"
 import { Pagination } from "@/components/ui/pagination"
-import { Briefcase, Search, Building2, Edit, Trash, CheckCircle, FileText, ListChecks, Zap, Award, Layers, Users, DollarSign, Calendar, Link2, Check } from "lucide-react"
+import { Briefcase, Search, Building2, Edit, Trash, CheckCircle, FileText, ListChecks, Zap, Award, Layers, Users, DollarSign, Calendar, Link2, Check, X } from "lucide-react"
 import type { Vaga, Empresa, StatusVaga } from "@/types/database"
 import { FormVaga } from "./FormVaga"
 import { toast } from "sonner"
@@ -242,16 +242,24 @@ export function ListarVagas() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-[#0A0E27] border border-[#1e2a5e] rounded-xl shadow-2xl w-full max-w-[700px] max-h-[85vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
             <div className="p-5 border-b border-[#1e2a5e]">
-              <div className="flex flex-col gap-2">
-                <h2 className="text-2xl font-semibold text-white">{selectedVaga.titulo}</h2>
-                <p className="text-base text-gray-400">{selectedVaga.categoria || 'Sem categoria'}</p>
-                <div className="flex items-center gap-3">
-                  <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold w-fit ${STATUS_COLORS[selectedVaga.status]}`}>{selectedVaga.status}</span>
-                  <div className="flex items-center gap-1.5 text-sm text-gray-400">
-                    <Building2 className="w-4 h-4" />
-                    <span>{selectedVaga.empresa?.nome || '—'}</span>
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex flex-col gap-2 flex-1">
+                  <h2 className="text-2xl font-semibold text-white">{selectedVaga.titulo}</h2>
+                  <p className="text-base text-gray-400">{selectedVaga.categoria || 'Sem categoria'}</p>
+                  <div className="flex items-center gap-3">
+                    <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold w-fit ${STATUS_COLORS[selectedVaga.status]}`}>{selectedVaga.status}</span>
+                    <div className="flex items-center gap-1.5 text-sm text-gray-400">
+                      <Building2 className="w-4 h-4" />
+                      <span>{selectedVaga.empresa?.nome || '—'}</span>
+                    </div>
                   </div>
                 </div>
+                <button
+                  onClick={() => setIsDetailsOpen(false)}
+                  className="shrink-0 flex h-8 w-8 items-center justify-center rounded-md text-gray-400 hover:text-white hover:bg-white/10 transition-colors"
+                >
+                  <X className="h-5 w-5" />
+                </button>
               </div>
             </div>
 
