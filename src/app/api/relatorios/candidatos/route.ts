@@ -95,7 +95,7 @@ export async function GET() {
 
   // 2. Candidaturas do job board com testes respondidos
   const { rows: candidaturas } = await pool.query(
-    `SELECT can.id, can.nome, can.email, can.status, can.curriculo, can.curriculo_nome, can.mensagem,
+    `SELECT can.id, can.nome, can.email, can.status, (can.curriculo IS NOT NULL) AS has_curriculo, can.curriculo_nome, can.mensagem,
             v.titulo AS vaga_titulo, v.departamento AS vaga_departamento, v.perfil_disc_ideal,
             json_agg(
               json_build_object(
@@ -109,7 +109,7 @@ export async function GET() {
      LEFT JOIN teste_links tl ON tl.candidatura_id = can.id AND tl.respondido = true
      LEFT JOIN templates_testes tt ON tt.id = tl.template_id
      WHERE v.empresa_id = $1 AND can.status != 'rejeito'
-     GROUP BY can.id, can.nome, can.email, can.status, can.curriculo, can.curriculo_nome, can.mensagem,
+     GROUP BY can.id, can.nome, can.email, can.status, (can.curriculo IS NOT NULL), can.curriculo_nome, can.mensagem,
               v.titulo, v.departamento, v.perfil_disc_ideal`,
     [user.empresa_id],
   )
@@ -166,7 +166,7 @@ export async function GET() {
       score_vendas,
       classificacao,
       perfil_disc,
-      curriculo_url: can.curriculo,
+      curriculo_url: can.has_curriculo ? `/api/candidaturas/${can.id}/curriculo` : null,
       curriculo_nome: can.curriculo_nome,
       testes: testesDetalhe,
       mensagem: can.mensagem,

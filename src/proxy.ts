@@ -13,11 +13,13 @@ const PUBLIC_PATHS = [
   '/auth/reset-password',
   '/vagas',
   '/setup-admin',
+  '/testes/responder',
   '/api/auth/login',
   '/api/auth/register',
   '/api/auth/logout',
   '/api/auth/setup-admin',
   '/api/auth/forgot-password',
+  '/api/testes/publico',
   '/api/auth/reset-password',
   '/api/vagas',
 ]
