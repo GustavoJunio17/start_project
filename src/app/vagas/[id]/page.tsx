@@ -6,7 +6,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { toast } from 'sonner'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { FileText, ListChecks, Award, Layers, ArrowLeft, Upload, CheckCircle, LogIn, UserPlus } from 'lucide-react'
+import { FileText, ListChecks, Award, Layers, ArrowLeft, Upload, CheckCircle, LogIn, UserPlus, MapPin, Briefcase, DollarSign, Users, Calendar, Building2 } from 'lucide-react'
 import { Toaster } from 'sonner'
 import type { Vaga } from '@/types/database'
 import { maskPhone, maskCurrency } from '@/lib/utils/masks'
@@ -87,6 +87,10 @@ export default function VagaDetailPage() {
   const inputClass = "w-full px-3 py-2.5 bg-[#0A0E27] border border-[#1e2a5e] rounded-lg text-white text-sm focus:outline-none focus:border-[#00D4FF]/50 transition-colors placeholder-gray-600"
   const cardClass = "bg-[#111633] border border-[#1e2a5e] rounded-xl"
   const sectionClass = "bg-[#0A0E27] border border-[#1e2a5e] rounded-xl p-4"
+
+  const MODELO_LABEL: Record<string, string> = { remoto: 'Remoto', hibrido: 'Híbrido', presencial: 'Presencial' }
+  const REGIME_LABEL: Record<string, string> = { CLT: 'CLT', PJ: 'PJ', Estagio: 'Estágio', Freelance: 'Freelance' }
+  const ESCOLARIDADE_LABEL: Record<string, string> = { EnsinioMedio: 'Ensino Médio', Superior: 'Superior', Pos: 'Pós-graduação' }
   const redirectParam = encodeURIComponent(`/vagas/${vagaId}`)
 
   if (vagaLoading || authLoading) return (
@@ -156,11 +160,61 @@ export default function VagaDetailPage() {
                   <h2 className="text-3xl font-bold text-white mb-1">{vaga.titulo}</h2>
                   <p className="text-lg text-[#00D4FF]">{vaga.empresa?.nome}</p>
                 </div>
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#10B981]/10 text-[#10B981] border border-[#10B981]/20">
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#10B981]/10 text-[#10B981] border border-[#10B981]/20 shrink-0">
                   {vaga.status === 'aberta' ? 'Aberta' : vaga.status}
                 </span>
               </div>
-              {vaga.categoria && <span className="inline-flex px-2.5 py-0.5 rounded-full text-xs border border-[#1e2a5e] text-gray-400">{vaga.categoria}</span>}
+
+              {/* Tags rápidas */}
+              <div className="flex flex-wrap gap-2 mb-4">
+                {vaga.categoria && <span className="px-2.5 py-0.5 rounded-full text-xs border border-[#1e2a5e] text-gray-400">{vaga.categoria}</span>}
+                {vaga.modelo_trabalho && <span className="px-2.5 py-0.5 rounded-full text-xs border border-[#1e2a5e] text-gray-400">{MODELO_LABEL[vaga.modelo_trabalho] ?? vaga.modelo_trabalho}</span>}
+                {vaga.regime && <span className="px-2.5 py-0.5 rounded-full text-xs border border-[#1e2a5e] text-gray-400">{REGIME_LABEL[vaga.regime] ?? vaga.regime}</span>}
+              </div>
+
+              {/* Infos em grade */}
+              <div className="grid grid-cols-2 gap-3">
+                {vaga.salario && (
+                  <div className="flex items-center gap-2">
+                    <DollarSign className="w-3.5 h-3.5 text-gray-500 shrink-0" />
+                    <div>
+                      <p className="text-xs text-gray-500">Salário</p>
+                      <p className="text-sm text-white font-medium">
+                        {Number(vaga.salario).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                      </p>
+                    </div>
+                  </div>
+                )}
+                {vaga.departamento && (
+                  <div className="flex items-center gap-2">
+                    <Building2 className="w-3.5 h-3.5 text-gray-500 shrink-0" />
+                    <div>
+                      <p className="text-xs text-gray-500">Departamento</p>
+                      <p className="text-sm text-white font-medium">{vaga.departamento}</p>
+                    </div>
+                  </div>
+                )}
+                {vaga.quantidade_vagas && (
+                  <div className="flex items-center gap-2">
+                    <Users className="w-3.5 h-3.5 text-gray-500 shrink-0" />
+                    <div>
+                      <p className="text-xs text-gray-500">Vagas</p>
+                      <p className="text-sm text-white font-medium">{vaga.quantidade_vagas} {vaga.quantidade_vagas === 1 ? 'vaga' : 'vagas'}</p>
+                    </div>
+                  </div>
+                )}
+                {vaga.data_limite && (
+                  <div className="flex items-center gap-2">
+                    <Calendar className="w-3.5 h-3.5 text-gray-500 shrink-0" />
+                    <div>
+                      <p className="text-xs text-gray-500">Candidaturas até</p>
+                      <p className="text-sm text-white font-medium">
+                        {(vaga.data_limite as string).split('T')[0].split('-').reverse().join('/')}
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
 
             {vaga.descricao && (
@@ -199,7 +253,7 @@ export default function VagaDetailPage() {
                       <div className="flex flex-wrap gap-2">{vaga.idiomas?.map((id: any, i: number) => <span key={i} className="px-2 py-0.5 rounded-full text-xs border border-[#1e2a5e] text-gray-400">{id.idioma} • {id.nivel}</span>)}</div>
                     </div>
                   )}
-                  {vaga.escolaridade_minima && <div><span className="text-xs text-gray-500 font-medium block mb-1">Escolaridade:</span><p className="text-sm text-gray-300">{vaga.escolaridade_minima}</p></div>}
+                  {vaga.escolaridade_minima && <div><span className="text-xs text-gray-500 font-medium block mb-1">Escolaridade mínima:</span><p className="text-sm text-gray-300">{ESCOLARIDADE_LABEL[vaga.escolaridade_minima] ?? vaga.escolaridade_minima}</p></div>}
                 </div>
               </div>
             )}

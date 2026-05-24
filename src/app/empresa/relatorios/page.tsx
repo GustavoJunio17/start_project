@@ -1,167 +1,259 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { createClient } from '@/lib/db/client'
+import { useEffect, useState, useMemo } from 'react'
 import { useAuth } from '@/hooks/useAuth'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts'
-import { BarChart3, Star, Trophy, Filter } from 'lucide-react'
+import { BarChart3, Trophy, Medal, Star, Loader2, Search, ChevronRight } from 'lucide-react'
 import { ClassificacaoBadge, MatchScoreBadge } from '@/components/ranking/ClassificacaoBadge'
-import { DISCBars } from '@/components/disc/DISCChart'
-import type { Candidato, Vaga } from '@/types/database'
+import { CandidatoDetalheModal } from '@/components/relatorios/CandidatoDetalheModal'
+import type { CandidatoRelatorio } from '@/app/api/relatorios/candidatos/route'
 
-const COLORS = ['#00D4FF', '#0066FF', '#F59E0B', '#10B981', '#EF4444', '#8B5CF6']
-const supabase = createClient()
-type CandidatoComVaga = Candidato & { vaga?: Vaga | null }
-const TROPHY_COLORS = ['#F59E0B', '#94A3B8', '#B45309']
-const BORDER_CLASSES = ['border-[#F59E0B]', 'border-[#94A3B8]', 'border-[#B45309]']
+const COLORS = ['#F59E0B', '#94A3B8', '#CD7F32', '#00D4FF', '#10B981', '#8B5CF6']
+
+const TIER_ORDER = { ouro: 0, prata: 1, bronze: 2 }
+
+function scoreEfetivo(c: CandidatoRelatorio): number | null {
+  const scores = [c.match_score, c.score_logica, c.score_vendas].filter(s => s !== null) as number[]
+  if (!scores.length) return null
+  return Math.round(scores.reduce((a, b) => a + b, 0) / scores.length)
+}
+
+function tierEfetivo(c: CandidatoRelatorio): 'ouro' | 'prata' | 'bronze' | null {
+  if (c.classificacao) return c.classificacao
+  const s = scoreEfetivo(c)
+  if (s === null) return null
+  return s >= 85 ? 'ouro' : s >= 70 ? 'prata' : s >= 50 ? 'bronze' : null
+}
+
+const TIER_FILTER_OPTIONS = [
+  { value: 'todos', label: 'Todos' },
+  { value: 'ouro', label: 'Ouro', Icon: Trophy, color: '#F59E0B' },
+  { value: 'prata', label: 'Prata', Icon: Medal, color: '#94A3B8' },
+  { value: 'bronze', label: 'Bronze', Icon: Medal, color: '#CD7F32' },
+] as const
+
+type TierFilter = 'todos' | 'ouro' | 'prata' | 'bronze'
+
+const TIER_COLOR = { ouro: '#F59E0B', prata: '#94A3B8', bronze: '#CD7F32' }
+
+function PosBadge({ pos, tier }: { pos: number; tier: 'ouro' | 'prata' | 'bronze' | null }) {
+  const color = tier ? TIER_COLOR[tier] : undefined
+  return <span className="text-xs font-bold tabular-nums" style={{ color: color ?? '#6B7280' }}>#{pos}</span>
+}
 
 export default function RelatoriosPage() {
   const { user } = useAuth()
-  const router = useRouter()
-  const [data, setData] = useState<{ statusDist: { name: string; value: number }[]; classifDist: { name: string; value: number }[] }>({ statusDist: [], classifDist: [] })
-  const [candidatos, setCandidatos] = useState<CandidatoComVaga[]>([])
-  const [setores, setSetores] = useState<{ id: string; nome: string }[]>([])
-  const [setorSelecionado, setSetorSelecionado] = useState<string | null>(null)
+  const [candidatos, setCandidatos] = useState<CandidatoRelatorio[]>([])
+  const [loading, setLoading] = useState(true)
+  const [selecionado, setSelecionado] = useState<CandidatoRelatorio | null>(null)
+  const [busca, setBusca] = useState('')
+  const [filtroTier, setFiltroTier] = useState<TierFilter>('todos')
 
   useEffect(() => {
     if (!user?.empresa_id) return
-    async function load() {
-      const { data: allCandidatos } = await supabase.from('candidatos').select('*, vaga:vagas(titulo, departamento)').eq('empresa_id', user!.empresa_id!)
-      if (!allCandidatos) return
-      if (user?.role === 'gestor_rh') {
-        const { data: gestorSetores } = await supabase.from('gestor_rh_setores').select('cargos_departamento_id').eq('user_id', user.id!)
-        if (gestorSetores?.length) {
-          const setorIds = gestorSetores.map(g => g.cargos_departamento_id)
-          const { data: setoresData } = await supabase.from('cargos_departamentos').select('id, nome').in('id', setorIds)
-          if (setoresData) { setSetores(setoresData); if (setoresData.length > 0) setSetorSelecionado(setoresData[0].id) }
-        }
-      }
-      setCandidatos(allCandidatos)
-      const statusMap: Record<string, number> = {}
-      const classifMap: Record<string, number> = {}
-      allCandidatos.forEach(c => {
-        statusMap[c.status_candidatura] = (statusMap[c.status_candidatura] || 0) + 1
-        if (c.classificacao) classifMap[c.classificacao] = (classifMap[c.classificacao] || 0) + 1
-      })
-      setData({ statusDist: Object.entries(statusMap).map(([name, value]) => ({ name, value })), classifDist: Object.entries(classifMap).map(([name, value]) => ({ name, value })) })
-    }
-    load()
+    setLoading(true)
+    fetch('/api/relatorios/candidatos')
+      .then(r => r.json())
+      .then(data => { setCandidatos(Array.isArray(data) ? data : []) })
+      .finally(() => setLoading(false))
   }, [user])
 
-  const candidatosFiltrados = user?.role === 'gestor_rh' && setorSelecionado
-    ? candidatos.filter(c => { const vagaDept = c.vaga?.departamento; return setores.some(s => s.id === setorSelecionado && s.nome === vagaDept) })
-    : candidatos
-  const topCandidatos = candidatosFiltrados.filter(c => c.status_candidatura === 'inscrito' || c.disponivel_banco_talentos).sort((a, b) => (b.match_score || 0) - (a.match_score || 0)).filter(c => c.match_score !== null)
-  const irParaCandidato = (id: string) => router.push(`/empresa/candidatos?ver=${id}`)
+  const rankingSorted = useMemo(() => {
+    return candidatos
+      .filter(c => scoreEfetivo(c) !== null)
+      .sort((a, b) => {
+        const ta = tierEfetivo(a)
+        const tb = tierEfetivo(b)
+        const to = (TIER_ORDER[ta ?? 'bronze'] ?? 3) - (TIER_ORDER[tb ?? 'bronze'] ?? 3)
+        if (to !== 0) return to
+        return (scoreEfetivo(b) || 0) - (scoreEfetivo(a) || 0)
+      })
+  }, [candidatos])
+
+  const rankingFiltrado = useMemo(() => {
+    const q = busca.toLowerCase().trim()
+    return rankingSorted.filter(c => {
+      const matchTier = filtroTier === 'todos' || tierEfetivo(c) === filtroTier
+      const matchBusca = !q || c.nome.toLowerCase().includes(q) || (c.vaga_titulo || '').toLowerCase().includes(q)
+      return matchTier && matchBusca
+    })
+  }, [rankingSorted, busca, filtroTier])
+
+  const statusDist = useMemo(() => Object.entries(
+    candidatos.reduce<Record<string, number>>((acc, c) => {
+      acc[c.status] = (acc[c.status] || 0) + 1; return acc
+    }, {})
+  ).map(([name, value]) => ({ name, value })), [candidatos])
+
+  const classifDist = useMemo(() => Object.entries(
+    candidatos.reduce<Record<string, number>>((acc, c) => {
+      const t = tierEfetivo(c)
+      if (t) { acc[t] = (acc[t] || 0) + 1 }
+      return acc
+    }, {})
+  ).map(([name, value]) => ({ name, value })), [candidatos])
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
-        <BarChart3 className="w-6 h-6 text-[#00D4FF]" /> Relatórios
-      </h1>
+    <>
+      <div className="space-y-6">
+        <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
+          <BarChart3 className="w-6 h-6 text-[#00D4FF]" /> Relatórios
+        </h1>
 
-      {user?.role === 'gestor_rh' && setores.length > 0 && (
-        <div className="bg-[#111633] border border-[#1e2a5e] rounded-xl p-4">
-          <div className="flex items-center gap-2 mb-3">
-            <Filter className="w-4 h-4 text-[#00D4FF]" />
-            <span className="text-sm font-semibold text-white">Filtrar por Setor</span>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {setores.map(setor => (
-              <button key={setor.id} onClick={() => setSetorSelecionado(setor.id)}
-                className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${setorSelecionado === setor.id ? 'bg-gradient-to-r from-[#00D4FF] to-[#0066FF] text-white' : 'border border-[#1e2a5e] text-gray-300 hover:border-[#00D4FF]/40 hover:text-white'}`}>
-                {setor.nome}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {topCandidatos.length > 0 ? (
-        <div>
-          <h2 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-            <Star className="w-5 h-5 text-[#F59E0B]" /> Melhores Perfis
+        {/* Ranking */}
+        <div className="space-y-3">
+          <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+            <Star className="w-5 h-5 text-[#F59E0B]" /> Ranking de Candidatos
           </h2>
-          <div className={`grid ${topCandidatos.length >= 3 ? 'grid-cols-3' : topCandidatos.length === 2 ? 'grid-cols-2' : 'grid-cols-1'} gap-4`}>
-            {topCandidatos.slice(0, 3).map((c, i) => (
-              <div key={c.id} onClick={() => irParaCandidato(c.id)}
-                className={`bg-[#111633] border-2 ${BORDER_CLASSES[i]} rounded-xl p-4 text-center cursor-pointer hover:opacity-80 transition-opacity`}>
-                <Trophy className="w-6 h-6 mx-auto mb-2" style={{ color: TROPHY_COLORS[i] }} />
-                <p className="font-bold text-white text-sm">{c.nome_completo}</p>
-                <p className="text-xs text-gray-500 mb-3">{c.vaga?.titulo || c.cargo_pretendido}</p>
-                <div className="flex justify-center mb-1"><MatchScoreBadge score={c.match_score} /></div>
-                <ClassificacaoBadge classificacao={c.classificacao} />
+
+          <div className="bg-[#111633] border border-[#1e2a5e] rounded-xl overflow-hidden">
+            {/* Busca + Filtros */}
+            <div className="px-4 py-3 border-b border-[#1e2a5e] flex flex-col sm:flex-row gap-3">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-500 pointer-events-none" />
+                <input
+                  type="text"
+                  placeholder="Buscar por nome ou vaga..."
+                  value={busca}
+                  onChange={e => setBusca(e.target.value)}
+                  className="w-full bg-[#0a0e27] border border-[#1e2a5e] rounded-lg pl-8 pr-3 py-2 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-[#00D4FF]/50 transition-colors"
+                />
               </div>
-            ))}
+
+              <div className="flex gap-1.5 shrink-0">
+                {TIER_FILTER_OPTIONS.map(opt => {
+                  const active = filtroTier === opt.value
+                  const iconColor = 'color' in opt ? opt.color : undefined
+                  const Icon = 'Icon' in opt ? opt.Icon : null
+                  return (
+                    <button
+                      key={opt.value}
+                      onClick={() => setFiltroTier(opt.value as TierFilter)}
+                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all border ${
+                        active
+                          ? 'bg-white/10 border-white/20 text-white'
+                          : 'bg-transparent border-[#1e2a5e] text-gray-500 hover:text-gray-300 hover:border-white/10'
+                      }`}
+                    >
+                      {Icon && <Icon className="w-3 h-3" style={{ color: iconColor }} />}
+                      {opt.label}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            {/* Tabela */}
+            {loading ? (
+              <div className="p-8 flex items-center justify-center gap-2 text-gray-500">
+                <Loader2 className="w-5 h-5 animate-spin" /> Carregando...
+              </div>
+            ) : rankingFiltrado.length === 0 ? (
+              <div className="p-8 text-center text-gray-500 text-sm">
+                {rankingSorted.length === 0
+                  ? 'Nenhum candidato com avaliação encontrado.'
+                  : 'Nenhum resultado para os filtros aplicados.'}
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b border-[#1e2a5e]">
+                      <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-2.5 w-12">#</th>
+                      <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-2.5">Candidato</th>
+                      <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-2.5 hidden md:table-cell">Vaga</th>
+                      <th className="text-center text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-2.5">Score</th>
+                      <th className="text-center text-xs font-semibold text-gray-500 uppercase tracking-wider px-4 py-2.5">Nível</th>
+                      <th className="w-8" />
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#1e2a5e]">
+                    {rankingFiltrado.map((c, i) => {
+                      const tier = tierEfetivo(c)
+                      const score = scoreEfetivo(c)
+                      const posReal = rankingSorted.indexOf(c) + 1
+                      return (
+                        <tr
+                          key={c.id}
+                          onClick={() => setSelecionado(c)}
+                          className="hover:bg-white/[0.02] cursor-pointer transition-colors group"
+                        >
+                          <td className="px-4 py-3.5 text-center">
+                            <PosBadge pos={posReal} tier={tier} />
+                          </td>
+                          <td className="px-4 py-3.5">
+                            <p className="text-sm font-semibold text-white">{c.nome}</p>
+                            <p className="text-xs text-gray-500 md:hidden mt-0.5">{c.vaga_titulo || 'Sem vaga'}</p>
+                          </td>
+                          <td className="px-4 py-3.5 hidden md:table-cell">
+                            <p className="text-sm text-gray-400">{c.vaga_titulo || <span className="text-gray-600">—</span>}</p>
+                          </td>
+                          <td className="px-4 py-3.5">
+                            <div className="flex justify-center">
+                              <MatchScoreBadge score={score} />
+                            </div>
+                          </td>
+                          <td className="px-4 py-3.5">
+                            <div className="flex justify-center">
+                              <ClassificacaoBadge classificacao={c.classificacao ?? tier} />
+                            </div>
+                          </td>
+                          <td className="pr-4 py-3.5 text-right">
+                            <ChevronRight className="w-4 h-4 text-gray-600 group-hover:text-gray-300 transition-colors inline" />
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+
+                {rankingFiltrado.length > 0 && (
+                  <div className="px-4 py-2.5 border-t border-[#1e2a5e] text-xs text-gray-600">
+                    {rankingFiltrado.length} candidato{rankingFiltrado.length !== 1 ? 's' : ''}
+                    {filtroTier !== 'todos' || busca ? ` (${rankingSorted.length} no total)` : ''}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
-      ) : (
-        <div className="bg-[#111633] border border-[#1e2a5e] rounded-xl p-8 text-center text-gray-500">
-          Nenhum candidato com avaliação encontrado.
-        </div>
-      )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-[#111633] border border-[#1e2a5e] rounded-xl p-4">
-          <p className="text-sm font-semibold text-white mb-4">Candidatos por Status</p>
-          <ResponsiveContainer width="100%" height={250}>
-            <BarChart data={data.statusDist}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e2a5e" />
-              <XAxis dataKey="name" tick={{ fill: '#94A3B8', fontSize: 11 }} />
-              <YAxis tick={{ fill: '#94A3B8', fontSize: 11 }} />
-              <Tooltip />
-              <Bar dataKey="value" fill="#00D4FF" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-        <div className="bg-[#111633] border border-[#1e2a5e] rounded-xl p-4">
-          <p className="text-sm font-semibold text-white mb-4">Distribuição de Classificação</p>
-          <ResponsiveContainer width="100%" height={250}>
-            <PieChart>
-              <Pie data={data.classifDist} cx="50%" cy="50%" outerRadius={80} dataKey="value" label={({ name, value }) => `${name}: ${value}`}>
-                {data.classifDist.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
-              </Pie>
-              <Tooltip />
-            </PieChart>
-          </ResponsiveContainer>
+        {/* Gráficos */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="bg-[#111633] border border-[#1e2a5e] rounded-xl p-4">
+            <p className="text-sm font-semibold text-white mb-4">Candidatos por Status</p>
+            <ResponsiveContainer width="100%" height={250}>
+              <BarChart data={statusDist}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#1e2a5e" />
+                <XAxis dataKey="name" tick={{ fill: '#94A3B8', fontSize: 11 }} />
+                <YAxis tick={{ fill: '#94A3B8', fontSize: 11 }} />
+                <Tooltip contentStyle={{ backgroundColor: '#111633', border: '1px solid #1e2a5e', borderRadius: 8 }} labelStyle={{ color: '#fff' }} />
+                <Bar dataKey="value" fill="#00D4FF" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+          <div className="bg-[#111633] border border-[#1e2a5e] rounded-xl p-4">
+            <p className="text-sm font-semibold text-white mb-4">Distribuição de Classificação</p>
+            <ResponsiveContainer width="100%" height={250}>
+              <PieChart>
+                <Pie data={classifDist} cx="50%" cy="50%" outerRadius={80} dataKey="value" label={({ name, value }) => `${name}: ${value}`} labelLine={{ stroke: '#94A3B8' }}>
+                  {classifDist.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+                </Pie>
+                <Tooltip contentStyle={{ backgroundColor: '#111633', border: '1px solid #1e2a5e', borderRadius: 8 }} />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
         </div>
       </div>
 
-      {topCandidatos.length > 3 && (
-        <div className="bg-[#111633] border border-[#1e2a5e] rounded-xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-[#1e2a5e]">
-            <p className="text-sm font-semibold text-white">Ranking de Candidatos</p>
-          </div>
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-[#1e2a5e]">
-                {['#', 'Candidato', 'Vaga', 'Match', 'Classificação', 'DISC'].map(h => (
-                  <th key={h} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {topCandidatos.map((c, i) => (
-                <tr key={c.id} onClick={() => irParaCandidato(c.id)}
-                  className="border-b border-[#1e2a5e]/50 hover:bg-white/[0.02] transition-colors cursor-pointer last:border-0">
-                  <td className="px-4 py-3.5 font-bold text-gray-500">{i + 1}</td>
-                  <td className="px-4 py-3.5">
-                    <p className="font-medium text-white text-sm">{c.nome_completo}</p>
-                    <p className="text-xs text-gray-500">{c.email}</p>
-                  </td>
-                  <td className="px-4 py-3.5 text-gray-400 text-sm">{c.vaga?.titulo || '-'}</td>
-                  <td className="px-4 py-3.5"><MatchScoreBadge score={c.match_score} /></td>
-                  <td className="px-4 py-3.5"><ClassificacaoBadge classificacao={c.classificacao} /></td>
-                  <td className="px-4 py-3.5 w-40">
-                    {c.perfil_disc ? <DISCBars perfil={c.perfil_disc} /> : <span className="text-gray-600">-</span>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      {selecionado && (
+        <CandidatoDetalheModal
+          candidato={selecionado}
+          scoreEfetivo={scoreEfetivo(selecionado)}
+          tier={tierEfetivo(selecionado) ?? 'bronze'}
+          onClose={() => setSelecionado(null)}
+        />
       )}
-    </div>
+    </>
   )
 }

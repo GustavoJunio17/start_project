@@ -1651,6 +1651,33 @@ export default function CandidatosPage() {
               </Button>
             )}
 
+            {candidatoAvaliadoForAction?.disponivel_banco_talentos && (
+              <Button
+                variant="outline"
+                className="w-full justify-start gap-3 h-auto py-3 text-left hover:bg-blue-500/10"
+                onClick={async () => {
+                  if (!candidatoAvaliadoForAction) return
+                  await supabase
+                    .from('candidatos')
+                    .update({ disponivel_banco_talentos: false, status_candidatura: 'inscrito' })
+                    .eq('id', candidatoAvaliadoForAction.id)
+                  setCandidatosAvaliados(prev =>
+                    prev.map(c => c.id === candidatoAvaliadoForAction.id
+                      ? { ...c, disponivel_banco_talentos: false, status_candidatura: 'inscrito' as any }
+                      : c)
+                  )
+                  setIsAvaliadoActionsOpen(false)
+                  toast.success('Candidato voltou para Pendentes')
+                }}
+              >
+                <RotateCcw className="w-5 h-5 text-blue-400 flex-shrink-0" />
+                <div className="flex-1">
+                  <p className="font-medium text-foreground">Voltar para Pendentes</p>
+                  <p className="text-xs text-muted-foreground">Remove do banco de talentos</p>
+                </div>
+              </Button>
+            )}
+
             {candidatoAvaliadoForAction?.status_candidatura === 'reprovado' && (
               <>
                 <Button

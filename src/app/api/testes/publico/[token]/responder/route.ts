@@ -8,11 +8,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const { rows } = await pool.query(
     `SELECT * FROM (
        SELECT id, respondido, expires_at, 'candidato' AS tipo, NULL::uuid AS colaborador_id,
-              tl.template_id
+              tl.template_id, tl.candidato_id, tl.candidatura_id
        FROM teste_links tl WHERE token = $1
        UNION ALL
        SELECT id, respondido, expires_at, 'colaborador' AS tipo, colaborador_id,
-              ctl.template_id
+              ctl.template_id, NULL::uuid AS candidato_id, NULL::uuid AS candidatura_id
        FROM colaborador_teste_links ctl WHERE token = $1
      ) combined LIMIT 1`,
     [token],
@@ -56,6 +56,55 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       )
     }
 
+    if (link.tipo === 'candidato') {
+      const candidatoId: string | null = link.candidato_id ?? null
+      let vagaId: string | null = null
+
+      if (candidatoId) {
+        // candidato interno: busca vaga_id em candidatos
+        const { rows: cands } = await pool.query(
+          `SELECT vaga_id FROM candidatos WHERE id = $1`,
+          [candidatoId],
+        )
+        vagaId = cands[0]?.vaga_id ?? null
+      } else if (link.candidatura_id) {
+        // candidatura do job board: candidaturas tem vaga_id mas não candidato_id
+        const { rows: cands } = await pool.query(
+          `SELECT vaga_id FROM candidaturas WHERE id = $1`,
+          [link.candidatura_id],
+        )
+        vagaId = cands[0]?.vaga_id ?? null
+      }
+
+      if (candidatoId) {
+        let matchScore: number | null = null
+        let classificacao: string | null = null
+
+        if (vagaId) {
+          const { rows: vagas } = await pool.query(
+            `SELECT perfil_disc_ideal FROM vagas WHERE id = $1`,
+            [vagaId],
+          )
+          if (vagas[0]?.perfil_disc_ideal) {
+            const ideal = vagas[0].perfil_disc_ideal as Record<string, number>
+            const diffs = ['D', 'I', 'S', 'C'].map(k =>
+              Math.abs((perfil[k as keyof typeof perfil] || 0) - (ideal[k] || 0))
+            )
+            matchScore = Math.max(0, Math.round(100 - diffs.reduce((a, b) => a + b, 0) / 4))
+            classificacao = matchScore >= 85 ? 'ouro' : matchScore >= 70 ? 'prata' : matchScore >= 50 ? 'bronze' : null
+          }
+        }
+
+        await pool.query(
+          `UPDATE candidatos SET perfil_disc = $1, match_score = COALESCE($2, match_score),
+           classificacao = COALESCE($3::classificacao_type, classificacao),
+           status_candidatura = 'em_avaliacao', data_ultimo_teste = CURRENT_DATE
+           WHERE id = $4`,
+          [JSON.stringify(perfil), matchScore, classificacao, candidatoId],
+        )
+      }
+    }
+
     return NextResponse.json({ success: true, perfil })
   }
 
@@ -85,6 +134,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     acertos,
     total_mc: totalMC,
     score,
+    respostas_mc: Object.fromEntries(
+      questoes
+        .filter((q: any) => q.tipo_questao === 'multipla_escolha')
+        .map((q: any) => [q.id, respostas[q.id] ?? null])
+    ),
     respostas_dissertativas: questoes
       .filter((q: any) => q.tipo_questao === 'dissertativa')
       .map((q: any) => ({ questao_id: q.id, resposta: respostas[q.id] ?? '' })),
@@ -94,6 +148,22 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     `UPDATE ${table} SET respondido = true, resultado = $1 WHERE id = $2`,
     [JSON.stringify(resultado), link.id],
   )
+
+  // Atualiza score no candidato interno (logica, tecnico, vendas)
+  // candidaturas do job board (candidatura_id) não têm registro em candidatos — score fica no resultado
+  if (link.tipo === 'candidato' && score !== null && link.candidato_id) {
+    const scoreField = template.tipo_teste === 'logica' ? 'score_logica'
+      : template.tipo_teste === 'vendas' ? 'score_vendas'
+      : null
+
+    if (scoreField) {
+      await pool.query(
+        `UPDATE candidatos SET ${scoreField} = $1, status_candidatura = 'em_avaliacao',
+         data_ultimo_teste = CURRENT_DATE WHERE id = $2`,
+        [score, link.candidato_id],
+      )
+    }
+  }
 
   return NextResponse.json({ success: true, score, acertos, total: totalMC })
 }
