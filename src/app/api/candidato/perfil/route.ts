@@ -9,7 +9,7 @@ export async function GET() {
 
   const [userRow, formacoes, experiencias, preferencias] = await Promise.all([
     pool.query(
-      'SELECT data_nascimento, cidade, estado, linkedin_url FROM users WHERE id = $1',
+      'SELECT cpf, data_nascimento, cidade, estado, linkedin_url FROM users WHERE id = $1',
       [user.id],
     ),
     pool.query(

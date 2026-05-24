@@ -12,11 +12,11 @@ export async function POST(request: NextRequest) {
 
   try {
     if (step === 'dados_pessoais') {
-      const { data_nascimento, cidade, estado, linkedin_url } = body
+      const { cpf, data_nascimento, cidade, estado, linkedin_url } = body
       await pool.query(
-        `UPDATE users SET data_nascimento = $1, cidade = $2, estado = $3, linkedin_url = $4, updated_at = now()
-         WHERE id = $5`,
-        [data_nascimento || null, cidade || null, estado || null, linkedin_url || null, user.id],
+        `UPDATE users SET cpf = $1, data_nascimento = $2, cidade = $3, estado = $4, linkedin_url = $5, updated_at = now()
+         WHERE id = $6`,
+        [cpf || null, data_nascimento || null, cidade || null, estado || null, linkedin_url || null, user.id],
       )
     } else if (step === 'formacao') {
       const { formacoes } = body as { formacoes: Array<{

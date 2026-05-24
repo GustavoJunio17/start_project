@@ -13,7 +13,14 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  const { nome, email, password, telefone, conviteToken } = await request.json()
+  const { nome, email, password, telefone, cpf, data_nascimento, conviteToken } = await request.json()
+
+  function dateDisplayToISO(val: string): string | null {
+    const d = (val || '').replace(/\D/g, '')
+    if (d.length !== 8) return null
+    return `${d.slice(4)}-${d.slice(2, 4)}-${d.slice(0, 2)}`
+  }
+  const dataNascimentoISO = dateDisplayToISO(data_nascimento || '')
 
   if (!nome || !email || !password) {
     return NextResponse.json({ error: 'Nome, e-mail e senha obrigatorios' }, { status: 400 })
@@ -52,10 +59,10 @@ export async function POST(request: NextRequest) {
   const passwordHash = await bcrypt.hash(password, 10)
 
   const { rows } = await pool.query(
-    `INSERT INTO users (email, password_hash, nome_completo, role, empresa_id, telefone)
-     VALUES ($1, $2, $3, $4::role_type, $5, $6)
+    `INSERT INTO users (email, password_hash, nome_completo, role, empresa_id, telefone, cpf, data_nascimento)
+     VALUES ($1, $2, $3, $4::role_type, $5, $6, $7, $8)
      RETURNING id, email, nome_completo, role, empresa_id`,
-    [email, passwordHash, nome, role, empresa_id, telefone || null],
+    [email, passwordHash, nome, role, empresa_id, telefone || null, cpf || null, dataNascimentoISO],
   )
 
   const user = rows[0]

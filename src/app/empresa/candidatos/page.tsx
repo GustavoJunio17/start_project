@@ -10,13 +10,13 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Pagination } from '@/components/ui/pagination'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Search, Download, CheckCircle, ThumbsDown, Star, MoreVertical, X, Link2, Copy, Eye, EyeOff, RefreshCw, UserCheck, Calendar, StickyNote, MessageSquare, Briefcase, History, RotateCcw, UserPlus } from 'lucide-react'
+import { Search, Download, CheckCircle, ThumbsDown, Star, MoreVertical, X, Link2, Copy, Eye, EyeOff, RefreshCw, UserCheck, Calendar, StickyNote, MessageSquare, Briefcase, History, RotateCcw, UserPlus, Shield, Clock } from 'lucide-react'
 import { Label } from '@/components/ui/label'
 import { toast } from 'sonner'
 import { ClassificacaoBadge, MatchScoreBadge } from '@/components/ranking/ClassificacaoBadge'
 import { DISCBars } from '@/components/disc/DISCChart'
 import type { Candidato, Vaga } from '@/types/database'
-import { maskDate, dateDisplayToISO, dateISOToDisplay } from '@/lib/utils/masks'
+import { maskDate, maskCPF, dateDisplayToISO, dateISOToDisplay } from '@/lib/utils/masks'
 import { AgendarEntrevistaModal } from '@/components/empresa/candidatos/AgendarEntrevistaModal'
 import { ObservacaoInternaModal } from '@/components/empresa/candidatos/ObservacaoInternaModal'
 import { FeedbackCandidatoModal } from '@/components/empresa/candidatos/FeedbackCandidatoModal'
@@ -131,15 +131,18 @@ export default function CandidatosPage() {
   const [filterDisc, setFilterDisc] = useState<'todos' | 'D' | 'I' | 'S' | 'C'>('todos')
   const [filterCargo, setFilterCargo] = useState('')
 
+  // Modal "Em breve" — análise de antecedentes
+  const [isEmBreveOpen, setIsEmBreveOpen] = useState(false)
+
   // Modal de cadastro manual
   const [isManualModalOpen, setIsManualModalOpen] = useState(false)
   const [vagasDisponiveis, setVagasDisponiveis] = useState<{ id: string; titulo: string }[]>([])
-  const [manualForm, setManualForm] = useState({ nome: '', email: '', telefone: '', vaga_id: '', linkedin: '', pretensao_salarial: '', mensagem: '' })
+  const [manualForm, setManualForm] = useState({ nome: '', email: '', telefone: '', cpf: '', vaga_id: '', linkedin: '', pretensao_salarial: '', mensagem: '' })
   const [manualCurriculo, setManualCurriculo] = useState<File | null>(null)
   const [manualLoading, setManualLoading] = useState(false)
 
   const handleOpenManualModal = async () => {
-    setManualForm({ nome: '', email: '', telefone: '', vaga_id: '', linkedin: '', pretensao_salarial: '', mensagem: '' })
+    setManualForm({ nome: '', email: '', telefone: '', cpf: '', vaga_id: '', linkedin: '', pretensao_salarial: '', mensagem: '' })
     setManualCurriculo(null)
     if (vagasDisponiveis.length === 0) {
       const res = await fetch('/api/empresa/vagas')
@@ -162,6 +165,7 @@ export default function CandidatosPage() {
       fd.append('nome', manualForm.nome.trim())
       fd.append('email', manualForm.email.trim())
       fd.append('telefone', manualForm.telefone.trim())
+      if (manualForm.cpf) fd.append('cpf', manualForm.cpf)
       fd.append('vaga_id', manualForm.vaga_id)
       if (manualForm.linkedin) fd.append('linkedin', manualForm.linkedin)
       if (manualForm.pretensao_salarial) fd.append('pretensao_salarial', manualForm.pretensao_salarial)
@@ -1428,6 +1432,18 @@ export default function CandidatosPage() {
 
                 <Button
                   variant="outline"
+                  className="w-full justify-start gap-3 h-auto py-3 text-left hover:bg-emerald-500/10"
+                  onClick={() => { setIsActionsModalOpen(false); setIsEmBreveOpen(true) }}
+                >
+                  <Shield className="w-5 h-5 text-emerald-400 flex-shrink-0" />
+                  <div className="flex-1">
+                    <p className="font-medium text-foreground">Consultar Antecedentes</p>
+                    <p className="text-xs text-muted-foreground">Jusbrasil · SPC · Receita Federal</p>
+                  </div>
+                </Button>
+
+                <Button
+                  variant="outline"
                   className="w-full justify-start gap-3 h-auto py-3 text-left hover:bg-red-500/10"
                   onClick={handleReject}
                   disabled={actionLoading}
@@ -1828,6 +1844,18 @@ export default function CandidatosPage() {
                     <p className="text-xs text-muted-foreground">Candidaturas e testes</p>
                   </div>
                 </Button>
+
+                <Button
+                  variant="outline"
+                  className="w-full justify-start gap-3 h-auto py-3 text-left hover:bg-emerald-500/10"
+                  onClick={() => { setIsAvaliadoActionsOpen(false); setIsEmBreveOpen(true) }}
+                >
+                  <Shield className="w-5 h-5 text-emerald-400 flex-shrink-0" />
+                  <div className="flex-1">
+                    <p className="font-medium text-foreground">Consultar Antecedentes</p>
+                    <p className="text-xs text-muted-foreground">Jusbrasil · SPC · Receita Federal</p>
+                  </div>
+                </Button>
               </>
             )}
 
@@ -1945,6 +1973,31 @@ export default function CandidatosPage() {
         candidatoNome={historicoTarget?.nome}
       />
 
+      {/* Modal Em Breve — Análise de Antecedentes */}
+      <Dialog open={isEmBreveOpen} onOpenChange={setIsEmBreveOpen}>
+        <DialogContent className="sm:max-w-sm text-center">
+          <div className="flex flex-col items-center gap-4 py-6">
+            <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
+              <Shield className="w-8 h-8 text-emerald-400" />
+            </div>
+            <div>
+              <h2 className="text-lg font-bold text-foreground">Análise de Antecedentes</h2>
+              <p className="text-sm text-muted-foreground mt-1">Jusbrasil · SPC · Receita Federal</p>
+            </div>
+            <div className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-amber-500/10 border border-amber-500/20">
+              <Clock className="w-4 h-4 text-amber-400 shrink-0" />
+              <span className="text-sm font-semibold text-amber-400">Em breve</span>
+            </div>
+            <p className="text-sm text-muted-foreground leading-relaxed max-w-xs">
+              Esta funcionalidade está em desenvolvimento. Em breve você poderá consultar processos judiciais e histórico de crédito diretamente pela plataforma.
+            </p>
+            <Button className="w-full mt-2" onClick={() => setIsEmBreveOpen(false)}>
+              Entendido
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {/* Modal de Cadastro Manual */}
       <Dialog open={isManualModalOpen} onOpenChange={setIsManualModalOpen}>
         <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
@@ -1993,6 +2046,18 @@ export default function CandidatosPage() {
                   value={manualForm.telefone}
                   onChange={e => setManualForm(f => ({ ...f, telefone: e.target.value }))}
                   placeholder="(11) 99999-9999"
+                  className="bg-card border-border"
+                />
+              </div>
+
+              <div>
+                <Label className="text-xs font-semibold mb-2 block">CPF <span className="text-muted-foreground font-normal">(opcional)</span></Label>
+                <Input
+                  value={manualForm.cpf}
+                  onChange={e => setManualForm(f => ({ ...f, cpf: maskCPF(e.target.value) }))}
+                  placeholder="000.000.000-00"
+                  inputMode="numeric"
+                  maxLength={14}
                   className="bg-card border-border"
                 />
               </div>

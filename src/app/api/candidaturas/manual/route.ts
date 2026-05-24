@@ -12,6 +12,7 @@ export async function POST(request: NextRequest) {
   const email = formData.get('email') as string
   const telefone = formData.get('telefone') as string
   const vaga_id = formData.get('vaga_id') as string
+  const cpf = (formData.get('cpf') as string)?.replace(/\D/g, '') || null
   const linkedin = formData.get('linkedin') as string
   const pretensao_salarial = formData.get('pretensao_salarial') as string
   const mensagem = formData.get('mensagem') as string
@@ -38,10 +39,10 @@ export async function POST(request: NextRequest) {
   }
 
   const { rows } = await pool.query(
-    `INSERT INTO candidaturas (vaga_id, nome, email, telefone, linkedin, pretensao_salarial, mensagem, curriculo, curriculo_nome, status, created_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'pendente', NOW())
+    `INSERT INTO candidaturas (vaga_id, nome, email, telefone, cpf, linkedin, pretensao_salarial, mensagem, curriculo, curriculo_nome, status, created_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'pendente', NOW())
      RETURNING id`,
-    [vaga_id, nome.trim(), email.trim(), telefone.trim(), linkedin || null, pretensao_salarial || null, mensagem || null, curriculoData, curriculoNome]
+    [vaga_id, nome.trim(), email.trim(), telefone.trim(), cpf, linkedin || null, pretensao_salarial || null, mensagem || null, curriculoData, curriculoNome]
   )
 
   return NextResponse.json({ id: rows[0].id }, { status: 201 })

@@ -71,6 +71,8 @@ export interface User {
   permissoes: Permissoes | null
   avatar_url: string | null
   telefone: string | null
+  cpf: string | null
+  data_nascimento: string | null
   tema_preferido: Tema
   ativo: boolean
   criado_por: string | null

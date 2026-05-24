@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '@/hooks/useAuth'
 import { cn } from '@/lib/utils'
-import { maskPhone, maskDate, maskCurrency, validatePassword } from '@/lib/utils/masks'
+import { maskPhone, maskDate, maskCurrency, maskCPF, validatePassword } from '@/lib/utils/masks'
 import {
   User, MapPin, GraduationCap, Briefcase, Target,
   Plus, Trash2, Save, Eye, EyeOff, Link2, Check,
@@ -59,7 +59,7 @@ export default function CandidatoPerfilPage() {
   const [telefone, setTelefone] = useState('')
 
   // Dados pessoais
-  const [dados, setDados] = useState({ data_nascimento: '', cidade: '', estado: '', linkedin_url: '' })
+  const [dados, setDados] = useState({ cpf: '', data_nascimento: '', cidade: '', estado: '', linkedin_url: '' })
 
   // Formação
   const [formacoes, setFormacoes] = useState<Formacao[]>([emptyFormacao()])
@@ -98,6 +98,7 @@ export default function CandidatoPerfilPage() {
       .then(d => {
         const dp = d.dados_pessoais || {}
         setDados({
+          cpf: dp.cpf ? maskCPF(dp.cpf) : '',
           data_nascimento: dateToDisplay(dp.data_nascimento),
           cidade: dp.cidade || '',
           estado: dp.estado || '',
@@ -168,7 +169,12 @@ export default function CandidatoPerfilPage() {
       const res = await fetch('/api/candidato/onboarding', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ step: 'dados_pessoais', ...dados, data_nascimento: dateToISO(dados.data_nascimento) }),
+        body: JSON.stringify({
+          step: 'dados_pessoais',
+          ...dados,
+          cpf: dados.cpf.replace(/\D/g, '') || null,
+          data_nascimento: dateToISO(dados.data_nascimento),
+        }),
         credentials: 'include',
       })
       if (!res.ok) throw new Error()
@@ -363,6 +369,15 @@ export default function CandidatoPerfilPage() {
       <div className="glass-card p-6">
         <SectionHeader icon={MapPin} title="Dados Pessoais" />
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <label className={labelClass}>CPF</label>
+            <input
+              type="text" inputMode="numeric" placeholder="000.000.000-00" maxLength={14}
+              value={dados.cpf}
+              onChange={e => setDados(d => ({ ...d, cpf: maskCPF(e.target.value) }))}
+              className={inputClass}
+            />
+          </div>
           <div className="space-y-2">
             <label className={labelClass}>Data de nascimento</label>
             <input

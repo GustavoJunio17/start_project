@@ -4,7 +4,7 @@ import { Suspense, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { Zap, AlertCircle, Eye, EyeOff } from 'lucide-react'
-import { maskPhone, validatePassword } from '@/lib/utils/masks'
+import { maskPhone, maskCPF, maskDate, validatePassword } from '@/lib/utils/masks'
 import { PasswordStrength } from '@/components/ui/PasswordStrength'
 import LandingHeader from '@/components/landing/LandingHeader'
 
@@ -28,6 +28,8 @@ function RegisterForm() {
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
   const [telefone, setTelefone] = useState('')
+  const [cpf, setCpf] = useState('')
+  const [dataNascimento, setDataNascimento] = useState('')
   const [termos, setTermos] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -62,7 +64,7 @@ function RegisterForm() {
       const res = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nome, email, password, telefone: telefone.replace(/\D/g, ''), conviteToken }),
+        body: JSON.stringify({ nome, email, password, telefone: telefone.replace(/\D/g, ''), cpf: cpf.replace(/\D/g, ''), data_nascimento: dataNascimento, conviteToken }),
       })
 
       const data = await res.json()
@@ -156,6 +158,38 @@ function RegisterForm() {
                   onChange={(e) => setTelefone(maskPhone(e.target.value))}
                   disabled={loading}
                   inputMode="numeric"
+                  className="w-full bg-[#0A0E27] border border-[#1e2a5e] rounded-lg px-3 py-2.5 text-white text-sm placeholder:text-gray-500 focus:outline-none focus:border-[#00D4FF]/60 focus:ring-1 focus:ring-[#00D4FF]/15 transition-colors disabled:opacity-60"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="cpf" className="block text-sm font-medium text-gray-300 mb-1.5">
+                  CPF
+                </label>
+                <input
+                  id="cpf"
+                  placeholder="000.000.000-00"
+                  value={cpf}
+                  onChange={(e) => setCpf(maskCPF(e.target.value))}
+                  disabled={loading}
+                  inputMode="numeric"
+                  maxLength={14}
+                  className="w-full bg-[#0A0E27] border border-[#1e2a5e] rounded-lg px-3 py-2.5 text-white text-sm placeholder:text-gray-500 focus:outline-none focus:border-[#00D4FF]/60 focus:ring-1 focus:ring-[#00D4FF]/15 transition-colors disabled:opacity-60"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="dataNascimento" className="block text-sm font-medium text-gray-300 mb-1.5">
+                  Data de Nascimento
+                </label>
+                <input
+                  id="dataNascimento"
+                  placeholder="dd/mm/aaaa"
+                  value={dataNascimento}
+                  onChange={(e) => setDataNascimento(maskDate(e.target.value))}
+                  disabled={loading}
+                  inputMode="numeric"
+                  maxLength={10}
                   className="w-full bg-[#0A0E27] border border-[#1e2a5e] rounded-lg px-3 py-2.5 text-white text-sm placeholder:text-gray-500 focus:outline-none focus:border-[#00D4FF]/60 focus:ring-1 focus:ring-[#00D4FF]/15 transition-colors disabled:opacity-60"
                 />
               </div>
