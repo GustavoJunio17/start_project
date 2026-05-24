@@ -3,7 +3,9 @@
 import { useEffect, useState, useMemo } from 'react'
 import { useAuth } from '@/hooks/useAuth'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts'
-import { BarChart3, Trophy, Medal, Star, Loader2, Search, ChevronRight } from 'lucide-react'
+import { BarChart3, Trophy, Medal, Star, Loader2, Search, ChevronRight, ChevronLeft } from 'lucide-react'
+
+const PAGE_SIZE = 10
 import { ClassificacaoBadge, MatchScoreBadge } from '@/components/ranking/ClassificacaoBadge'
 import { CandidatoDetalheModal } from '@/components/relatorios/CandidatoDetalheModal'
 import type { CandidatoRelatorio } from '@/app/api/relatorios/candidatos/route'
@@ -19,10 +21,9 @@ function scoreEfetivo(c: CandidatoRelatorio): number | null {
 }
 
 function tierEfetivo(c: CandidatoRelatorio): 'ouro' | 'prata' | 'bronze' | null {
-  if (c.classificacao) return c.classificacao
   const s = scoreEfetivo(c)
-  if (s === null) return null
-  return s >= 85 ? 'ouro' : s >= 70 ? 'prata' : s >= 50 ? 'bronze' : null
+  if (s !== null) return s >= 85 ? 'ouro' : s >= 70 ? 'prata' : s >= 50 ? 'bronze' : null
+  return c.classificacao ?? null
 }
 
 const TIER_FILTER_OPTIONS = [
@@ -48,6 +49,7 @@ export default function RelatoriosPage() {
   const [selecionado, setSelecionado] = useState<CandidatoRelatorio | null>(null)
   const [busca, setBusca] = useState('')
   const [filtroTier, setFiltroTier] = useState<TierFilter>('todos')
+  const [pagina, setPagina] = useState(1)
 
   useEffect(() => {
     if (!user?.empresa_id) return
@@ -78,6 +80,13 @@ export default function RelatoriosPage() {
       return matchTier && matchBusca
     })
   }, [rankingSorted, busca, filtroTier])
+
+  const totalPaginas = Math.max(1, Math.ceil(rankingFiltrado.length / PAGE_SIZE))
+  const paginaAtual = Math.min(pagina, totalPaginas)
+  const rankingPagina = rankingFiltrado.slice((paginaAtual - 1) * PAGE_SIZE, paginaAtual * PAGE_SIZE)
+
+  function handleBusca(v: string) { setBusca(v); setPagina(1) }
+  function handleFiltroTier(v: TierFilter) { setFiltroTier(v); setPagina(1) }
 
   const statusDist = useMemo(() => Object.entries(
     candidatos.reduce<Record<string, number>>((acc, c) => {
@@ -115,7 +124,7 @@ export default function RelatoriosPage() {
                   type="text"
                   placeholder="Buscar por nome ou vaga..."
                   value={busca}
-                  onChange={e => setBusca(e.target.value)}
+                  onChange={e => handleBusca(e.target.value)}
                   className="w-full bg-[#0a0e27] border border-[#1e2a5e] rounded-lg pl-8 pr-3 py-2 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-[#00D4FF]/50 transition-colors"
                 />
               </div>
@@ -128,7 +137,7 @@ export default function RelatoriosPage() {
                   return (
                     <button
                       key={opt.value}
-                      onClick={() => setFiltroTier(opt.value as TierFilter)}
+                      onClick={() => handleFiltroTier(opt.value as TierFilter)}
                       className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all border ${
                         active
                           ? 'bg-white/10 border-white/20 text-white'
@@ -168,7 +177,7 @@ export default function RelatoriosPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#1e2a5e]">
-                    {rankingFiltrado.map((c, i) => {
+                    {rankingPagina.map((c, i) => {
                       const tier = tierEfetivo(c)
                       const score = scoreEfetivo(c)
                       const posReal = rankingSorted.indexOf(c) + 1
@@ -195,7 +204,7 @@ export default function RelatoriosPage() {
                           </td>
                           <td className="px-4 py-3.5">
                             <div className="flex justify-center">
-                              <ClassificacaoBadge classificacao={c.classificacao ?? tier} />
+                              <ClassificacaoBadge classificacao={tier} />
                             </div>
                           </td>
                           <td className="pr-4 py-3.5 text-right">
@@ -208,9 +217,42 @@ export default function RelatoriosPage() {
                 </table>
 
                 {rankingFiltrado.length > 0 && (
-                  <div className="px-4 py-2.5 border-t border-[#1e2a5e] text-xs text-gray-600">
-                    {rankingFiltrado.length} candidato{rankingFiltrado.length !== 1 ? 's' : ''}
-                    {filtroTier !== 'todos' || busca ? ` (${rankingSorted.length} no total)` : ''}
+                  <div className="px-4 py-2.5 border-t border-[#1e2a5e] flex items-center justify-between gap-4">
+                    <span className="text-xs text-gray-600">
+                      {rankingFiltrado.length} candidato{rankingFiltrado.length !== 1 ? 's' : ''}
+                      {filtroTier !== 'todos' || busca ? ` (${rankingSorted.length} no total)` : ''}
+                    </span>
+                    {totalPaginas > 1 && (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          onClick={() => setPagina(p => Math.max(1, p - 1))}
+                          disabled={paginaAtual === 1}
+                          className="p-1 rounded text-gray-500 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                        >
+                          <ChevronLeft className="w-4 h-4" />
+                        </button>
+                        {Array.from({ length: totalPaginas }, (_, i) => i + 1).map(p => (
+                          <button
+                            key={p}
+                            onClick={() => setPagina(p)}
+                            className={`w-6 h-6 rounded text-xs font-semibold transition-colors ${
+                              p === paginaAtual
+                                ? 'bg-[#00D4FF]/20 text-[#00D4FF]'
+                                : 'text-gray-500 hover:text-white'
+                            }`}
+                          >
+                            {p}
+                          </button>
+                        ))}
+                        <button
+                          onClick={() => setPagina(p => Math.min(totalPaginas, p + 1))}
+                          disabled={paginaAtual === totalPaginas}
+                          className="p-1 rounded text-gray-500 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                        >
+                          <ChevronRight className="w-4 h-4" />
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
