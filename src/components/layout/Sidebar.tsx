@@ -24,6 +24,7 @@ import {
   Target,
   Star,
   FileText,
+  BookOpen,
   LogOut,
   ChevronLeft,
   ChevronDown,
@@ -76,6 +77,7 @@ const NAV_ITEMS: Record<Role, NavItem[]> = {
     { label: 'Feedbacks', href: '/empresa/feedbacks', icon: <MessageSquare className="w-5 h-5" /> },
     { label: 'Configuracoes', href: '/empresa/configuracoes', icon: <Shield className="w-5 h-5" /> },
     { label: 'Relatorios', href: '/empresa/relatorios', icon: <BarChart3 className="w-5 h-5" /> },
+    { label: 'Tutorial', href: '/empresa/tutorial', icon: <BookOpen className="w-5 h-5" /> },
   ],
   gestor_rh: [
     { label: 'Dashboard', href: '/empresa/dashboard', icon: <LayoutDashboard className="w-5 h-5" /> },
@@ -85,6 +87,7 @@ const NAV_ITEMS: Record<Role, NavItem[]> = {
     { label: 'Testes', href: '/empresa/testes', icon: <ClipboardList className="w-5 h-5" /> },
     { label: 'Feedbacks', href: '/empresa/feedbacks', icon: <MessageSquare className="w-5 h-5" /> },
     { label: 'Relatorios', href: '/empresa/relatorios', icon: <BarChart3 className="w-5 h-5" /> },
+    { label: 'Tutorial', href: '/empresa/tutorial', icon: <BookOpen className="w-5 h-5" /> },
   ],
   colaborador: [
     { label: 'Meu Painel', href: '/gestor/dashboard', icon: <LayoutDashboard className="w-5 h-5" /> },
