@@ -189,7 +189,7 @@ export default function VagasPage() {
 
           {/* Filtro Departamento */}
           {deptos.length > 0 && (
-            <Select value={filterDepto} onValueChange={v => { setFilterDepto(v); setPage(1) }}>
+            <Select value={filterDepto} onValueChange={v => { setFilterDepto(v ?? 'todos'); setPage(1) }}>
               <SelectTrigger className="w-[180px] bg-[#111633] border-[#1e2a5e] text-sm text-white">
                 <SelectValue placeholder="Departamento" />
               </SelectTrigger>
