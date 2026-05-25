@@ -1,7 +1,8 @@
 import { NextRequest } from 'next/server'
 import { getServerUser } from '@/lib/auth/session'
 import { successResponse, errorResponse, withErrorHandler } from '@/lib/auth/api-helpers'
-import { canManageVagas, type Role } from '@/lib/auth/permissions'
+import { canManageVagas } from '@/lib/auth/permissions'
+import type { Role } from '@/types/database'
 import pool from '@/lib/db/pool'
 
 async function handlePOST(req: NextRequest, context?: { params?: Promise<{ id: string }> }) {
