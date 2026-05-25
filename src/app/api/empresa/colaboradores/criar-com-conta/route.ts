@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import bcrypt from 'bcryptjs'
 import { requireRole, withErrorHandler, errorResponse } from '@/lib/auth/api-helpers'
+import { validateCpf } from '@/lib/cpf'
 import pool from '@/lib/db/pool'
 
 export const POST = withErrorHandler(async (request: NextRequest) => {
@@ -30,6 +31,13 @@ export const POST = withErrorHandler(async (request: NextRequest) => {
 
   if (!nome) {
     return errorResponse('Nome é obrigatório', 400)
+  }
+
+  if (!cpf) {
+    return errorResponse('CPF é obrigatório', 400)
+  }
+  if (!validateCpf(cpf)) {
+    return errorResponse('CPF inválido', 400)
   }
 
   const targetEmpresaId = (empresa_id && empresa_id.trim()) || user.empresa_id

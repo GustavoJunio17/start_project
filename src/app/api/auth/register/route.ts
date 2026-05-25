@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs'
 import pool from '@/lib/db/pool'
 import { signToken, AUTH_COOKIE, COOKIE_OPTIONS } from '@/lib/auth/jwt'
 import { checkRateLimit, getClientIp } from '@/lib/auth/rate-limit'
+import { validateCpf } from '@/lib/cpf'
 
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request)
@@ -24,6 +25,13 @@ export async function POST(request: NextRequest) {
 
   if (!nome || !email || !password) {
     return NextResponse.json({ error: 'Nome, e-mail e senha obrigatorios' }, { status: 400 })
+  }
+
+  if (!cpf) {
+    return NextResponse.json({ error: 'CPF é obrigatório' }, { status: 400 })
+  }
+  if (!validateCpf(cpf)) {
+    return NextResponse.json({ error: 'CPF inválido' }, { status: 400 })
   }
 
   if (password.length < 8 || !/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password)) {

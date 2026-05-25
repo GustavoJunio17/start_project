@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerUser } from '@/lib/auth/session'
 import pool from '@/lib/db/pool'
+import { validateCpf } from '@/lib/cpf'
 
 export async function POST(request: NextRequest) {
   const user = await getServerUser()
@@ -20,6 +21,13 @@ export async function POST(request: NextRequest) {
 
   if (!nome?.trim() || !email?.trim() || !telefone?.trim() || !vaga_id) {
     return NextResponse.json({ error: 'nome, email, telefone e vaga_id são obrigatórios' }, { status: 400 })
+  }
+
+  if (!cpf) {
+    return NextResponse.json({ error: 'CPF é obrigatório' }, { status: 400 })
+  }
+  if (!validateCpf(cpf)) {
+    return NextResponse.json({ error: 'CPF inválido' }, { status: 400 })
   }
 
   const { rows: vagaRows } = await pool.query(

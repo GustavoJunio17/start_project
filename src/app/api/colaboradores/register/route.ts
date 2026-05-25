@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import bcrypt from 'bcryptjs'
 import pool from '@/lib/db/pool'
 import { requireRole } from '@/lib/auth/api-helpers'
+import { validateCpf } from '@/lib/cpf'
 
 export async function POST(request: NextRequest) {
   let authUser
@@ -20,6 +21,13 @@ export async function POST(request: NextRequest) {
 
     if (!nome || !email) {
       return NextResponse.json({ error: 'Campos obrigatorios: nome e e-mail' }, { status: 400 })
+    }
+
+    if (!cpf) {
+      return NextResponse.json({ error: 'CPF é obrigatório' }, { status: 400 })
+    }
+    if (!validateCpf(cpf)) {
+      return NextResponse.json({ error: 'CPF inválido' }, { status: 400 })
     }
 
     // Non-super roles are scoped to their own empresa

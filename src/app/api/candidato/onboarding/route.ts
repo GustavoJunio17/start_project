@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerUser } from '@/lib/auth/session'
 import pool from '@/lib/db/pool'
+import { validateCpf } from '@/lib/cpf'
 
 export async function POST(request: NextRequest) {
   const user = await getServerUser()
@@ -13,6 +14,12 @@ export async function POST(request: NextRequest) {
   try {
     if (step === 'dados_pessoais') {
       const { cpf, data_nascimento, cidade, estado, linkedin_url } = body
+      if (!cpf) {
+        return NextResponse.json({ error: 'CPF é obrigatório' }, { status: 400 })
+      }
+      if (!validateCpf(cpf)) {
+        return NextResponse.json({ error: 'CPF inválido' }, { status: 400 })
+      }
       await pool.query(
         `UPDATE users SET cpf = $1, data_nascimento = $2, cidade = $3, estado = $4, linkedin_url = $5, updated_at = now()
          WHERE id = $6`,
