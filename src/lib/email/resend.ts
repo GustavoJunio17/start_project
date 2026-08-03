@@ -1,7 +1,15 @@
 import { Resend } from 'resend'
 import nodemailer from 'nodemailer'
 
-const resend = new Resend(process.env.RESEND_API_KEY)
+// Instanciado sob demanda: o construtor lanca sem RESEND_API_KEY, e o Next
+// avalia o topo do modulo durante o build, quando a chave pode nao existir.
+let resend: Resend | null = null
+
+function getResend() {
+  if (!process.env.RESEND_API_KEY) return null
+  if (!resend) resend = new Resend(process.env.RESEND_API_KEY)
+  return resend
+}
 
 interface EmailOptions {
   to: string
@@ -32,7 +40,12 @@ export async function sendEmail({ to, subject, html }: EmailOptions) {
   }
 
   // Fallback: Resend
-  const result = await resend.emails.send({
+  const client = getResend()
+  if (!client) {
+    throw new Error('Nenhum provedor de e-mail configurado (SMTP_* ou RESEND_API_KEY)')
+  }
+
+  const result = await client.emails.send({
     from: process.env.RESEND_FROM_EMAIL || 'noreply@start.local',
     to,
     subject,
