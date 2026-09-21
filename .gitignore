@@ -35,8 +35,12 @@ yarn-error.log*
 .env
 .env.test
 .env.production
+.envservidor*
 # Do NOT ignore .env.example
 !.env.example
+
+# local test/seed scratch scripts
+seed-full-test.js
 
 # vercel
 .vercel
