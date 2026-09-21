@@ -60,6 +60,10 @@ export function maskCurrency(value: string): string {
   return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 }
 
+export function validateEmail(email: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+}
+
 export function validatePassword(senha: string): { valid: boolean; errors: { label: string; ok: boolean }[] } {
   return {
     valid: senha.length >= 8 && /[A-Z]/.test(senha) && /[a-z]/.test(senha) && /\d/.test(senha),

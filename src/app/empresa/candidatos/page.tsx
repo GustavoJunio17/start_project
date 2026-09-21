@@ -16,7 +16,7 @@ import { toast } from 'sonner'
 import { ClassificacaoBadge, MatchScoreBadge } from '@/components/ranking/ClassificacaoBadge'
 import { DISCBars } from '@/components/disc/DISCChart'
 import type { Candidato, Vaga } from '@/types/database'
-import { maskDate, maskCPF, dateDisplayToISO, dateISOToDisplay } from '@/lib/utils/masks'
+import { maskDate, maskCPF, maskPhone, maskCurrency, validateEmail, dateDisplayToISO, dateISOToDisplay } from '@/lib/utils/masks'
 import { AgendarEntrevistaModal } from '@/components/empresa/candidatos/AgendarEntrevistaModal'
 import { ObservacaoInternaModal } from '@/components/empresa/candidatos/ObservacaoInternaModal'
 import { FeedbackCandidatoModal } from '@/components/empresa/candidatos/FeedbackCandidatoModal'
@@ -157,6 +157,10 @@ export default function CandidatosPage() {
   const handleSubmitManual = async () => {
     if (!manualForm.nome.trim() || !manualForm.email.trim() || !manualForm.telefone.trim() || !manualForm.vaga_id) {
       toast.error('Preencha nome, email, telefone e vaga')
+      return
+    }
+    if (!validateEmail(manualForm.email)) {
+      toast.error('Email inválido')
       return
     }
     setManualLoading(true)
@@ -2034,8 +2038,11 @@ export default function CandidatosPage() {
                   value={manualForm.email}
                   onChange={e => setManualForm(f => ({ ...f, email: e.target.value }))}
                   placeholder="email@exemplo.com"
-                  className="bg-card border-border"
+                  className={`bg-card border-border ${manualForm.email && !validateEmail(manualForm.email) ? 'border-red-400' : ''}`}
                 />
+                {manualForm.email && !validateEmail(manualForm.email) && (
+                  <p className="text-xs text-red-400 mt-1">Email inválido</p>
+                )}
               </div>
 
               <div>
@@ -2044,8 +2051,10 @@ export default function CandidatosPage() {
                 </Label>
                 <Input
                   value={manualForm.telefone}
-                  onChange={e => setManualForm(f => ({ ...f, telefone: e.target.value }))}
+                  onChange={e => setManualForm(f => ({ ...f, telefone: maskPhone(e.target.value) }))}
                   placeholder="(11) 99999-9999"
+                  inputMode="numeric"
+                  maxLength={15}
                   className="bg-card border-border"
                 />
               </div>
@@ -2062,12 +2071,23 @@ export default function CandidatosPage() {
                 />
               </div>
 
+              <div>
+                <Label className="text-xs font-semibold mb-2 block">Pretensão Salarial (opcional)</Label>
+                <Input
+                  value={manualForm.pretensao_salarial}
+                  onChange={e => setManualForm(f => ({ ...f, pretensao_salarial: maskCurrency(e.target.value) }))}
+                  placeholder="Ex: R$ 3.000,00"
+                  inputMode="numeric"
+                  className="bg-card border-border"
+                />
+              </div>
+
               <div className="col-span-2">
                 <Label className="text-xs font-semibold mb-2 block">
                   Vaga <span className="text-red-400">*</span>
                 </Label>
                 <Select value={manualForm.vaga_id} onValueChange={val => setManualForm(f => ({ ...f, vaga_id: val || '' }))}>
-                  <SelectTrigger className="bg-card border-border h-10">
+                  <SelectTrigger className="bg-card border-border h-10 w-full">
                     <span className={manualForm.vaga_id ? 'text-foreground' : 'text-muted-foreground'}>
                       {manualForm.vaga_id
                         ? vagasDisponiveis.find(v => v.id === manualForm.vaga_id)?.titulo ?? 'Selecione a vaga'
@@ -2085,22 +2105,12 @@ export default function CandidatosPage() {
                 </Select>
               </div>
 
-              <div>
+              <div className="col-span-2">
                 <Label className="text-xs font-semibold mb-2 block">LinkedIn (opcional)</Label>
                 <Input
                   value={manualForm.linkedin}
                   onChange={e => setManualForm(f => ({ ...f, linkedin: e.target.value }))}
                   placeholder="linkedin.com/in/..."
-                  className="bg-card border-border"
-                />
-              </div>
-
-              <div>
-                <Label className="text-xs font-semibold mb-2 block">Pretensão Salarial (opcional)</Label>
-                <Input
-                  value={manualForm.pretensao_salarial}
-                  onChange={e => setManualForm(f => ({ ...f, pretensao_salarial: e.target.value }))}
-                  placeholder="Ex: R$ 3.000"
                   className="bg-card border-border"
                 />
               </div>

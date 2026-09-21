@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerUser } from '@/lib/auth/session'
 import pool from '@/lib/db/pool'
 import { validateCpf } from '@/lib/cpf'
+import { validateEmail } from '@/lib/utils/masks'
 
 export async function POST(request: NextRequest) {
   const user = await getServerUser()
@@ -23,10 +24,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'nome, email, telefone e vaga_id são obrigatórios' }, { status: 400 })
   }
 
-  if (!cpf) {
-    return NextResponse.json({ error: 'CPF é obrigatório' }, { status: 400 })
+  if (!validateEmail(email)) {
+    return NextResponse.json({ error: 'Email inválido' }, { status: 400 })
   }
-  if (!validateCpf(cpf)) {
+
+  if (cpf && !validateCpf(cpf)) {
     return NextResponse.json({ error: 'CPF inválido' }, { status: 400 })
   }
 
