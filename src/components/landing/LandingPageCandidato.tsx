@@ -468,6 +468,8 @@ export default function LandingPageCandidato() {
               { label: 'Empresas',  href: '/empresas' },
               { label: 'Entrar',    href: '/auth/login' },
               { label: 'Cadastrar', href: '/auth/register' },
+              { label: 'Termos',    href: '/termos' },
+              { label: 'Privacidade', href: '/privacidade' },
             ].map((l) => (
               <Link key={l.href} href={l.href} className="text-xs text-gray-600 hover:text-gray-400 transition-colors">
                 {l.label}
@@ -477,7 +479,7 @@ export default function LandingPageCandidato() {
 
           <div className="flex items-center gap-1.5 text-xs text-gray-700">
             <Shield size={11} />
-            © {new Date().getFullYear()} Start Pro — LGPD compliant
+            © {new Date().getFullYear()} Start Pro
           </div>
         </div>
       </footer>

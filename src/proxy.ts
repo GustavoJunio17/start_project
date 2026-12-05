@@ -18,6 +18,8 @@ const PUBLIC_PATHS = [
   '/auth/reset-password',
   '/vagas',
   '/setup-admin',
+  '/termos',
+  '/privacidade',
   '/testes/responder',
   '/api/auth/login',
   '/api/auth/register',
