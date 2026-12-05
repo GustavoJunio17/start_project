@@ -37,10 +37,14 @@ export function checkRateLimit(key: string, max: number, windowMs: number): bool
   return true
 }
 
+// O proxy (nginx: $proxy_add_x_forwarded_for) ACRESCENTA o IP real no fim do
+// X-Forwarded-For. O primeiro item o cliente escreve como quiser — usar ele
+// deixava trocar o header para escapar do limite de tentativas.
 export function getClientIp(req: { headers: { get(name: string): string | null } }): string {
+  const encaminhados = req.headers.get('x-forwarded-for')?.split(',').map((s) => s.trim()).filter(Boolean)
   return (
-    req.headers.get('x-forwarded-for')?.split(',')[0].trim() ??
-    req.headers.get('x-real-ip') ??
+    (encaminhados && encaminhados[encaminhados.length - 1]) ||
+    req.headers.get('x-real-ip') ||
     'unknown'
   )
 }

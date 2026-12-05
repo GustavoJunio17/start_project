@@ -117,8 +117,14 @@ case $option in
         ;;
 
     7)
+        echo -e "\n${RED}ATENCAO: o seed cria usuarios com senha conhecida (password). Nao use em producao com dados reais.${NC}"
+        read -p "Digite SIM para continuar: " confirma_seed
+        if [ "$confirma_seed" != "SIM" ]; then
+            echo "Cancelado."
+            exit 0
+        fi
         echo -e "\n${BLUE}Seeding database with examples...${NC}\n"
-        docker-compose exec app npm run seed:examples
+        docker-compose exec -e ALLOW_SEED=true app npm run seed:examples
         echo -e "\n${GREEN}✅ Database seeded${NC}"
         ;;
 

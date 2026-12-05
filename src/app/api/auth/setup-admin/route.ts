@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import bcrypt from 'bcryptjs'
+import { timingSafeEqual } from 'node:crypto'
 import pool from '@/lib/db/pool'
+import { checkRateLimit, getClientIp } from '@/lib/auth/rate-limit'
 
 const isProduction = process.env.NODE_ENV === 'production'
 const SETUP_SECRET = process.env.SETUP_SECRET || (isProduction ? '' : 'startpro-setup-2026')
@@ -18,11 +20,24 @@ function isDbConnectionRefused(error: unknown) {
   return typeof err?.message === 'string' && err.message.includes('ECONNREFUSED')
 }
 
+// Comparação de tamanho fixo — não vaza o segredo por tempo de resposta.
+function segredoConfere(recebido: unknown): boolean {
+  if (typeof recebido !== 'string' || !SETUP_SECRET) return false
+  const a = Buffer.from(recebido)
+  const b = Buffer.from(SETUP_SECRET)
+  return a.length === b.length && timingSafeEqual(a, b)
+}
+
 export async function POST(request: NextRequest) {
   try {
+    // Chute de segredo: poucas tentativas por IP.
+    if (!checkRateLimit(`setup-admin:${getClientIp(request)}`, 5, 15 * 60 * 1000)) {
+      return NextResponse.json({ error: 'Muitas tentativas. Aguarde 15 minutos.' }, { status: 429 })
+    }
+
     const { nome, email, password, role, secret } = await request.json()
 
-    if (secret !== SETUP_SECRET) {
+    if (!segredoConfere(secret)) {
       return NextResponse.json({ error: 'Codigo secreto invalido' }, { status: 403 })
     }
 
@@ -36,6 +51,15 @@ export async function POST(request: NextRequest) {
 
     if (password.length < 8) {
       return NextResponse.json({ error: 'Senha deve ter no minimo 8 caracteres' }, { status: 400 })
+    }
+
+    // O primeiro super_admin nasce aqui; os seguintes são criados pelo painel
+    // (/admin). Assim o SETUP_SECRET deixa de ser uma chave-mestra permanente.
+    if (role === 'super_admin') {
+      const { rows: jaExiste } = await pool.query("SELECT 1 FROM users WHERE role = 'super_admin' LIMIT 1")
+      if (jaExiste.length > 0) {
+        return NextResponse.json({ error: 'Ja existe um super_admin. Crie novos pelo painel.' }, { status: 403 })
+      }
     }
 
     const { rows: existing } = await pool.query('SELECT id FROM users WHERE email = $1', [email])

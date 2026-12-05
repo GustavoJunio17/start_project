@@ -3,6 +3,11 @@ import { jwtVerify } from 'jose'
 
 const AUTH_COOKIE = 'auth_token'
 
+// Em produção, sem JWT_SECRET não existe segredo válido: nenhuma sessão passa
+// (antes caía num segredo fixo, público no repositório).
+const JWT_SECRET =
+  process.env.JWT_SECRET || (process.env.NODE_ENV === 'production' ? '' : 'dev-secret-change-in-production')
+
 const PUBLIC_PATHS = [
   '/',
   '/empresas',
@@ -74,9 +79,8 @@ export async function proxy(req: NextRequest) {
   }
 
   try {
-    const secret = new TextEncoder().encode(
-      process.env.JWT_SECRET || 'dev-secret-change-in-production',
-    )
+    if (!JWT_SECRET) throw new Error('JWT_SECRET nao configurado')
+    const secret = new TextEncoder().encode(JWT_SECRET)
     const { payload } = await jwtVerify(token, secret)
     const role = payload.role as string
 

@@ -53,9 +53,9 @@ describe('getClientIp', () => {
     },
   })
 
-  it('extrai IP do header x-forwarded-for', () => {
+  it('extrai IP do header x-forwarded-for (o do proxy, no fim)', () => {
     const req = makeReq({ 'x-forwarded-for': '192.168.1.1, 10.0.0.1' })
-    expect(getClientIp(req)).toBe('192.168.1.1')
+    expect(getClientIp(req)).toBe('10.0.0.1')
   })
 
   it('extrai IP do header x-real-ip como fallback', () => {
@@ -68,8 +68,13 @@ describe('getClientIp', () => {
     expect(getClientIp(req)).toBe('unknown')
   })
 
-  it('usa o primeiro IP da lista x-forwarded-for', () => {
+  it('usa o ultimo IP da lista: o primeiro o cliente escreve como quiser', () => {
     const req = makeReq({ 'x-forwarded-for': '1.2.3.4, 5.6.7.8, 9.10.11.12' })
-    expect(getClientIp(req)).toBe('1.2.3.4')
+    expect(getClientIp(req)).toBe('9.10.11.12')
+  })
+
+  it('header forjado pelo cliente nao muda o IP visto atras do proxy', () => {
+    const req = makeReq({ 'x-forwarded-for': '6.6.6.6, 203.0.113.9' })
+    expect(getClientIp(req)).toBe('203.0.113.9')
   })
 })

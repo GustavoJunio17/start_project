@@ -1,9 +1,19 @@
+import { timingSafeEqual } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import pool from '@/lib/db/pool'
 
+// Sem CRON_SECRET o valor esperado virava "Bearer undefined" e qualquer um
+// passava. Agora, sem o segredo configurado, a rota recusa tudo.
+function autorizado(header: string | null): boolean {
+  const segredo = process.env.CRON_SECRET
+  if (!segredo) return false
+  const esperado = Buffer.from(`Bearer ${segredo}`)
+  const recebido = Buffer.from(header ?? '')
+  return esperado.length === recebido.length && timingSafeEqual(esperado, recebido)
+}
+
 export async function GET(request: NextRequest) {
-  const authHeader = request.headers.get('authorization')
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!autorizado(request.headers.get('authorization'))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 

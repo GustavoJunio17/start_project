@@ -31,6 +31,7 @@ interface QueryDescriptor {
   countMode: 'exact' | null
   body: Record<string, unknown> | null
   isSingle: boolean
+  scopes?: ScopeSpec[]
 }
 
 // Validate a single column/table name — word chars and dot only (e.g. "empresa_id", "t.id")
@@ -39,10 +40,36 @@ function validIdent(name: string): string {
   return name
 }
 
+// Validate one selected column: "*", "col", "t.col" or "t.*". Nothing else —
+// espaços, aspas, parênteses e "--" ficam de fora de propósito: a lista vai
+// direto para o SELECT, então qualquer coisa a mais seria SQL injetado.
+function validCol(col: string): string {
+  const c = col.trim()
+  if (!/^(\*|[A-Za-z_]\w*(\.(\*|[A-Za-z_]\w*))?)$/.test(c)) throw new Error(`Invalid column: ${col}`)
+  return c
+}
+
 // Validate a comma-separated column list (e.g. "id, nome, email" or "*")
 function validColList(cols: string): string {
-  if (!/^[\w.*,\s]+$/.test(cols)) throw new Error(`Invalid column list: ${cols}`)
-  return cols
+  return cols.split(',').map(validCol).join(', ')
+}
+
+// Coluna de tabela juntada: só nome simples (vai dentro de json_build_object).
+function validForeignCol(col: string): string {
+  const c = col.trim()
+  if (!/^[A-Za-z_]\w*$/.test(c)) throw new Error(`Invalid join column: ${col}`)
+  return c
+}
+
+// Filtro de escopo definido SÓ pelo servidor (nunca vem do cliente): restringe
+// a coluna às linhas ligadas ao dono. Ex.: respostas_teste.candidato_id IN
+// (SELECT id FROM candidatos WHERE user_id = $1). Várias specs viram um OR.
+export interface ScopeSpec {
+  column: string
+  viaTable: string
+  viaColumn: string
+  whereColumn: string
+  value: string
 }
 
 /**
@@ -61,7 +88,7 @@ function parseSelectColumns(columns: string, mainTable: string) {
   while ((match = joinRegex.exec(columns)) !== null) {
     const alias = match[1]
     const foreignTable = match[2]
-    const foreignCols = match[3].split(',').map(c => c.trim())
+    const foreignCols = match[3].split(',').map(validForeignCol)
 
     // Guess FK column: singularize the foreign table name or use alias + "_id"
     let fkColumn = alias + '_id'
@@ -74,6 +101,8 @@ function parseSelectColumns(columns: string, mainTable: string) {
 
   // Clean up remaining select columns
   const mainCols = remaining.trim().replace(/,\s*$/, '').replace(/^\s*,/, '').trim() || '*'
+  // Valida SEMPRE, com ou sem join: antes, com join, o texto ia cru para o SELECT.
+  if (mainCols !== '*') validColList(mainCols)
 
   return { mainCols, joins }
 }
@@ -154,11 +183,18 @@ export async function buildAndRunQuery(desc: QueryDescriptor) {
 
   function buildWhere() {
     const allClauses: string[] = []
-    if (desc.filters.length > 0) {
+    if (Array.isArray(desc.filters) && desc.filters.length > 0) {
       allClauses.push(...desc.filters.map(f => buildFilterClause(f)))
     }
     if (desc.orFilters) {
       allClauses.push(parseOrFilter(desc.orFilters))
+    }
+    if (desc.scopes && desc.scopes.length > 0) {
+      const parts = desc.scopes.map(s => {
+        if (!ALLOWED_TABLES.has(s.viaTable)) throw new Error(`Table not allowed: ${s.viaTable}`)
+        return `"${desc.table}".${validIdent(s.column)} IN (SELECT ${validIdent(s.viaColumn)} FROM "${s.viaTable}" WHERE ${validIdent(s.whereColumn)} = ${addParam(s.value)})`
+      })
+      allClauses.push(`(${parts.join(' OR ')})`)
     }
     if (allClauses.length === 0) return ''
     return ' WHERE ' + allClauses.join(' AND ')

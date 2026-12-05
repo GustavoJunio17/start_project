@@ -1,3 +1,9 @@
+// Este seed cria contas com senha fixa e conhecida: nunca em producao sem querer.
+if (process.env.NODE_ENV === 'production' && process.env.ALLOW_SEED !== 'true') {
+  console.error('Seed bloqueado em producao (cria usuarios com senha conhecida). Use ALLOW_SEED=true so se for de proposito.')
+  process.exit(1)
+}
+
 require('dotenv').config({ path: '.env.local' })
 const { Pool } = require('pg')
 const bcrypt = require('bcryptjs')
